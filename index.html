@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stol AR — Kamera AR 4.2</title>
+<title>Stol AR — Kamera AR 4.3</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#15130e;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
@@ -310,19 +310,45 @@ function natProject(H,p){const d=H[6]*p[0]+H[7]*p[1]+1;return [(H[0]*p[0]+H[1]*p
 function natInside(p,Q){let sign=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],v=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(Math.abs(v)<.01)continue;if(sign&&Math.sign(v)!==sign)return false;sign=Math.sign(v)}return !!sign}
 function natQuad(Q){if(Q.length!==4)return false;let sign=0,area=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=Q[(i+2)%4],v=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(v<80||sign&&Math.sign(v)!==sign||Math.hypot(b[0]-a[0],b[1]-a[1])<20)return false;sign=Math.sign(v);area+=a[0]*b[1]-a[1]*b[0]}return area>1600}
 function natFeatures(gray,w,h,Q){let list=[];for(let y=8;y<h-8;y+=3)for(let x=8;x<w-8;x+=3){if(!natInside([x,y],Q))continue;let xx=0,xy=0,yy=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const k=(y+j)*w+x+i,dx=gray[k+1]-gray[k-1],dy=gray[k+w]-gray[k-w];xx+=dx*dx;xy+=dx*dy;yy+=dy*dy}const score=(xx+yy-Math.hypot(xx-yy,2*xy))/2;if(score>500)list.push({p:[x,y],score})}list.sort((a,b)=>b.score-a.score);const out=[];for(const t of list){if(out.every(p=>Math.hypot(p.p[0]-t.p[0],p.p[1]-t.p[1])>9)){out.push(t);if(out.length>=80)break}}return out}
-function natPatch(A,B,w,h,p,guess,r=10){const x=Math.round(p[0]),y=Math.round(p[1]),gx=Math.round(guess[0]),gy=Math.round(guess[1]);if(x<4||y<4||x>=w-4||y>=h-4)return null;const a=[];let sa=0,aa=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const v=A[(y+j)*w+x+i];a.push(v);sa+=v;aa+=v*v}const va=aa-sa*sa/49;if(va<700)return null;let best=-1,bx=0,by=0,second=-1;const scores=[];for(let v=Math.max(4,gy-r);v<=Math.min(h-5,gy+r);v++)for(let u=Math.max(4,gx-r);u<=Math.min(w-5,gx+r);u++){let sb=0,bb=0,ab=0,k=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const z=B[(v+j)*w+u+i];sb+=z;bb+=z*z;ab+=a[k++]*z}const vb=bb-sb*sb/49;if(vb<500)continue;const s=(ab-sa*sb/49)/Math.sqrt(va*vb);scores.push([u,v,s]);if(s>best){best=s;bx=u;by=v}}for(const [u,v,s] of scores)if(Math.hypot(u-bx,v-by)>3&&s>second)second=s;return best>.76&&best-second>.025?[bx,by]:null}
+function natSample(A,w,x,y){const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,k=j*w+i;return (A[k]*(1-u)+A[k+1]*u)*(1-v)+(A[k+w]*(1-u)+A[k+w+1]*u)*v}
+function natPatch(A,B,w,h,p,guess,r=10,warp=null){
+ const [x,y]=p,gx=Math.round(guess[0]),gy=Math.round(guess[1]);if(![x,y,gx,gy].every(Number.isFinite)||x<6||y<6||x>=w-6||y>=h-6)return null;
+ const a=new Float32Array(49);let sa=0,aa=0,k=0;
+ for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+  const u=x+(warp?warp[0]*i+warp[1]*j:i),v=y+(warp?warp[2]*i+warp[3]*j:j);
+  if(u<0||v<0||u>=w-1||v>=h-1)return null;
+  const z=natSample(A,w,u,v);a[k++]=z;sa+=z;aa+=z*z;
+ }
+ const va=aa-sa*sa/49;if(va<500)return null;
+ const left=Math.max(4,gx-r),right=Math.min(w-5,gx+r),top=Math.max(4,gy-r),bottom=Math.min(h-5,gy+r);
+ if(left>right||top>bottom)return null;
+ const sw=right-left+1,sh=bottom-top+1,scores=new Float32Array(sw*sh);scores.fill(-2);
+ let best=-1,bx=0,by=0,second=-1;
+ function score(u,v){let sb=0,bb=0,ab=0,k=0;for(let j=-3;j<=3;j++){let idx=(v+j)*w+u-3;for(let i=0;i<7;i++){const z=B[idx+i];sb+=z;bb+=z*z;ab+=a[k++]*z}}const vb=bb-sb*sb/49;return vb<400?-2:(ab-sa*sb/49)/Math.sqrt(va*vb)}
+ const stride=r>18?2:1;
+ for(let v=top;v<=bottom;v+=stride)for(let u=left;u<=right;u+=stride){const s=score(u,v);scores[(v-top)*sw+u-left]=s;if(s>best){best=s;bx=u;by=v}}
+ if(stride===2&&best>-.5){const cx=bx,cy=by;for(let v=Math.max(top,cy-2);v<=Math.min(bottom,cy+2);v++)for(let u=Math.max(left,cx-2);u<=Math.min(right,cx+2);u++){const s=score(u,v);scores[(v-top)*sw+u-left]=s;if(s>best){best=s;bx=u;by=v}}}
+ if(best<.77)return null;
+ for(let v=top;v<=bottom;v++)for(let u=left;u<=right;u++){if((u-bx)**2+(v-by)**2>9)second=Math.max(second,scores[(v-top)*sw+u-left])}
+ if(best-second<.035)return null;
+ function offset(a,b,c){const d=a-2*b+c;return d<-.0001?Math.max(-.5,Math.min(.5,.5*(a-c)/d)):0}
+ const dx=bx>left&&bx<right?offset(score(bx-1,by),best,score(bx+1,by)):0,dy=by>top&&by<bottom?offset(score(bx,by-1),best,score(bx,by+1)):0;
+ return [bx+dx,by+dy];
+}
+function natInverseJacobian(H,p){const q=natProject(H,p),a=natProject(H,[p[0]+1,p[1]]),b=natProject(H,[p[0],p[1]+1]),ax=a[0]-q[0],ay=a[1]-q[1],bx=b[0]-q[0],by=b[1]-q[1],d=ax*by-ay*bx;if(!Number.isFinite(d)||d<.25||d>4)return null;const m=[by/d,-bx/d,-ay/d,ax/d];return m.every(x=>Number.isFinite(x)&&Math.abs(x)<2.5)?m:null}
+function natSmoothCorners(previous,next,dt){if(!previous)return next.map(p=>p.slice());const motion=Math.max(...next.map((p,i)=>Math.hypot(p[0]-previous[i][0],p[1]-previous[i][1])));if(motion<.22)return previous.map(p=>p.slice());const tau=motion>9?12:motion>3?35:100,alpha=1-Math.exp(-Math.max(16,Math.min(180,dt))/tau);return next.map((p,i)=>[previous[i][0]+(p[0]-previous[i][0])*alpha,previous[i][1]+(p[1]-previous[i][1])*alpha])}
 function natFit(Hfn,pairs){if(pairs.length<8)return null;let best=[],bestH=null;for(let k=0;k<100;k++){const inds=[];while(inds.length<4){const i=Math.floor(Math.random()*pairs.length);if(!inds.includes(i))inds.push(i)}const s=inds.map(i=>pairs[i].ref),d=inds.map(i=>pairs[i].p),H=Hfn(s,d);if(!H||H.some(x=>!Number.isFinite(x)))continue;const inliers=pairs.filter(v=>{const q=natProject(H,v.ref);return Math.hypot(q[0]-v.p[0],q[1]-v.p[1])<3});if(inliers.length>best.length){best=inliers;bestH=H}}if(best.length<8||best.length/pairs.length<.6)return null;const M=Array.from({length:8},()=>Array(9).fill(0));for(const v of best){const [x,y]=v.ref,[u,z]=v.p;for(const row of [[x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-z*x,-z*y,z]])for(let i=0;i<8;i++)for(let j=0;j<9;j++)M[i][j]+=row[i]*row[j]}for(let i=0;i<8;i++){let k=i;for(let j=i+1;j<8;j++)if(Math.abs(M[j][i])>Math.abs(M[k][i]))k=j;[M[i],M[k]]=[M[k],M[i]];const d=M[i][i];if(Math.abs(d)<1e-10)return {H:bestH,inliers:best};for(let j=i;j<9;j++)M[i][j]/=d;for(let k=0;k<8;k++)if(k!==i){const r=M[k][i];for(let j=i;j<9;j++)M[k][j]-=r*M[i][j]}}return {H:M.map(r=>r[8]),inliers:best}}
 let N={};
 const natOrder=['Yuqori chap','Yuqori o‘ng','Pastki o‘ng','Pastki chap'];
-function natReset(){N.points=[];N.tracks=[];N.prev=null;N.good=false;N.lost=false;N.pose=false;N.Q=null;N.last=0;N.H=null;N.keys=[];N.lastGood=0;N.lastRefresh=0;N.lastKey=0;N.retry=0;N.retries=0;N.frameTime=-1;N.lastAnchor=0;N.filteredQ=null;T.visible=false;phase=1;clearGame();$('natLock').disabled=true;hint('Stolni to‘liq ko‘rsating.');ui();}
+function natReset(){N.points=[];N.tracks=[];N.prev=null;N.good=false;N.lost=false;N.pose=false;N.Q=null;N.last=0;N.H=null;N.keys=[];N.lastGood=0;N.lastRefresh=0;N.lastKey=0;N.retry=0;N.retries=0;N.frameTime=-1;N.lastAnchor=0;N.filteredQ=null;N.filterTime=0;N.lastDirect=0;T.visible=false;phase=1;clearGame();$('natLock').disabled=true;hint('Stolni to‘liq ko‘rsating.');ui();}
 function natLayout(){const v=$('vid');if(!v.videoWidth)return false;const vw=v.videoWidth,vh=v.videoHeight,fit=Math.min(innerWidth/vw,innerHeight/vh),w=Math.round(vw*fit),h=Math.round(vh*fit);if(R._mw!==w||R._mh!==h){R._mw=w;R._mh=h;R.setSize(w,h,false);for(const e of [v,$('cv')])Object.assign(e.style,{width:w+'px',height:h+'px',left:(innerWidth-w)/2+'px',top:(innerHeight-h)/2+'px',right:'auto',bottom:'auto',objectFit:'fill'});markerCam.aspect=vw/vh;markerCam.updateProjectionMatrix();}const nw=Math.round(280*Math.min(1,vw/vh)),nh=Math.round(nw*vh/vw);if(N.w!==nw||N.h!==nh){if(N.w&&phase===4){natReset();hint('Kamera o‘lchami o‘zgardi. Stolni qayta belgilang.');}N.w=nw;N.h=nh;N.buffer.width=nw;N.buffer.height=nh;}return true}
 function natFrame(){const v=$('vid'),c=N.buffer.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,N.w,N.h);const a=c.getImageData(0,0,N.w,N.h).data,g=new Uint8Array(N.w*N.h);for(let i=0;i<g.length;i++)g[i]=(a[4*i]*77+a[4*i+1]*150+a[4*i+2]*29)>>8;return g}
 function natDraw(){const c=$('natLayer'),ctx=c.getContext('2d');if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}ctx.clearRect(0,0,c.width,c.height);if(!N.w)return;const r=$('vid').getBoundingClientRect(),q=N.points.map(p=>[r.left+p[0]*r.width/N.w,r.top+p[1]*r.height/N.h]);ctx.strokeStyle='#ffe266';ctx.fillStyle='#ffe266';ctx.lineWidth=3;ctx.font='bold 15px system-ui';if(q.length){ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));if(q.length===4)ctx.closePath();ctx.stroke();}q.forEach((p,i)=>{ctx.beginPath();ctx.arc(...p,7,0,Math.PI*2);ctx.fill();ctx.fillText(String(i+1),p[0]+11,p[1]-9)});$('natTitle').textContent=q.length<4?(q.length+1)+'/4 · '+natOrder[q.length]:'4/4 · Burchaklar belgilandi';$('natLock').disabled=!natQuad(N.points);}
 $('natLayer').onpointerdown=e=>{if(mode!==5||phase!==1||!N.ready||N.points.length>=4)return;const r=$('vid').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;N.points.push([(e.clientX-r.left)*N.w/r.width,(e.clientY-r.top)*N.h/r.height]);natDraw();};
 $('natUndo').onclick=()=>{N.points=[];natDraw();hint('Telefonni qimirlatmay, to‘rtta burchakni qayta bosing.');};
 $('natRecover').onclick=natReset;
-function natPose(Q,initial=false){const f=N.h/2/Math.tan(markerFov*Math.PI/360),dst=Q.map(p=>[(p[0]-N.w/2)/f,-(p[1]-N.h/2)/f]),src=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],H=homography(src,dst);if(!H)return false;const a=new THREE.Vector3(H[0],H[3],-H[6]),b=new THREE.Vector3(H[1],H[4],-H[7]);const la=a.length(),lb=b.length();if(la<.01||lb<.01||!Number.isFinite(la+lb))return false;if(Math.abs(a.clone().normalize().dot(b.clone().normalize()))>.55)return false;if(initial){N.ratio=Math.max(.3,Math.min(3,lb/la));}const k=1/la,tr=new THREE.Vector3(H[2],H[5],-1).multiplyScalar(k);if(tr.z>-.1||tr.z< -20)return false;a.normalize();b.addScaledVector(a,-a.dot(b)).normalize();const up=new THREE.Vector3().crossVectors(b,a).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,up,b));if(!N.pose||initial||N.lost){T.position.copy(tr);T.quaternion.copy(q);N.pose=true;}else{const delta=T.position.distanceTo(tr),angle=T.quaternion.angleTo(q);const a=Math.max(.20,Math.min(.96,Math.max(delta*12,angle*5)));T.position.lerp(tr,a);T.quaternion.slerp(q,a);}T.scale.set(.01,.01*Math.min(1,N.ratio),.01*N.ratio);return true}
-$('natLock').onclick=()=>{if(mode!==5||!N.ready||!natQuad(N.points))return;const g=natFrame(),features=natFeatures(g,N.w,N.h,N.points);if(features.length<12){hint('Tabiiy detallar kam ('+features.length+'). Naqshli stol yoki stol chetlarini ham kadrga kiriting.');return;}if(!natPose(N.points,true)){hint('Burchaklar aniq emas. To‘rtburchak stolni biroz yuqoridan belgilang.');return;}N.Q=N.points.map(p=>p.slice());N.tracks=features.map(v=>({ref:v.p.slice(),p:v.p.slice()}));N.prev=g;N.good=true;N.lost=false;N.last=performance.now();N.lastGood=N.last;N.lastRefresh=N.last;N.lastKey=N.last;N.keys=[{gray:g,tracks:N.tracks.map(v=>({ref:v.ref.slice(),p:v.p.slice()}))}];N.H=[1,0,0,0,1,0,0,0];N.frameTime=$('vid').currentTime;phase=4;T.visible=true;ui();};
+function natPose(Q,initial=false){const f=N.h/2/Math.tan(markerFov*Math.PI/360),dst=Q.map(p=>[(p[0]-N.w/2)/f,-(p[1]-N.h/2)/f]),src=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],H=homography(src,dst);if(!H)return false;const a=new THREE.Vector3(H[0],H[3],-H[6]),b=new THREE.Vector3(H[1],H[4],-H[7]);const la=a.length(),lb=b.length();if(la<.01||lb<.01||!Number.isFinite(la+lb))return false;if(Math.abs(a.clone().normalize().dot(b.clone().normalize()))>.55)return false;if(initial){N.ratio=Math.max(.3,Math.min(3,lb/la));}const k=1/la,tr=new THREE.Vector3(H[2],H[5],-1).multiplyScalar(k);if(tr.z>-.1||tr.z< -20)return false;a.normalize();b.addScaledVector(a,-a.dot(b)).normalize();const up=new THREE.Vector3().crossVectors(b,a).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,up,b));T.position.copy(tr);T.quaternion.copy(q);N.pose=true;T.scale.set(.01,.01*Math.min(1,N.ratio),.01*N.ratio);return true}
+$('natLock').onclick=()=>{if(mode!==5||!N.ready||!natQuad(N.points))return;const g=natFrame(),features=natFeatures(g,N.w,N.h,N.points);if(features.length<12){hint('Tabiiy detallar kam ('+features.length+'). Naqshli stol yoki stol chetlarini ham kadrga kiriting.');return;}if(!natPose(N.points,true)){hint('Burchaklar aniq emas. To‘rtburchak stolni biroz yuqoridan belgilang.');return;}N.Q=N.points.map(p=>p.slice());N.filteredQ=N.Q.map(p=>p.slice());N.filterTime=performance.now();N.tracks=features.map(v=>({ref:v.p.slice(),p:v.p.slice()}));N.prev=g;N.good=true;N.lost=false;N.last=performance.now();N.lastGood=N.last;N.lastRefresh=N.last;N.lastKey=N.last;N.keys=[{gray:g,tracks:N.tracks.map(v=>({ref:v.ref.slice(),p:v.p.slice()}))}];N.H=[1,0,0,0,1,0,0,0];N.frameTime=$('vid').currentTime;phase=4;T.visible=true;ui();};
 function natMatches(gray,g,tracks,r,limit=80,predict=false){
  const pairs=[];
  for(const a of tracks.slice(0,limit)){
@@ -345,9 +371,9 @@ function natAnchorFit(g,guess){
  const key=N.keys[0];if(!key)return null;const pairs=[];
  for(const a of key.tracks.slice(0,45)){
   const p0=natProject(guess,a.ref);if(!p0.every(Number.isFinite))continue;
-  const p=natPatch(key.gray,g,N.w,N.h,a.p,p0,8);if(!p)continue;
-  const back=natPatch(g,key.gray,N.w,N.h,p,a.p,4);
-  if(back&&Math.hypot(back[0]-a.p[0],back[1]-a.p[1])<=2)pairs.push({ref:a.ref,p,vel:[0,0]});
+  const warp=natInverseJacobian(guess,a.ref);
+  const p=natPatch(key.gray,g,N.w,N.h,a.p,p0,10,warp);if(!p)continue;
+  if(Math.hypot(p[0]-p0[0],p[1]-p0[1])<11)pairs.push({ref:a.ref,p,vel:[0,0]});
  }
  const fit=natFit(homography,pairs);return fit&&fit.inliers.length>=12&&natCoverage(fit.inliers,N.Q)?fit:null;
 }
@@ -355,13 +381,15 @@ function natAccept(fit,g,t){
  if(!fit||!fit.H||fit.H.some(v=>!Number.isFinite(v))||!natCoverage(fit.inliers,N.Q))return false;
  let Q=N.Q.map(p=>natProject(fit.H,p));if(!Q.every(p=>p.every(Number.isFinite))||!natQuad(Q))return false;
  if(N.H&&N.good){const old=N.Q.map(p=>natProject(N.H,p));const delta=Math.max(...Q.map((p,i)=>Math.hypot(p[0]-old[i][0],p[1]-old[i][1])));if(delta>Math.max(N.w,N.h)*.35)return false;}
- if(t-N.lastAnchor>650){
+ if(t-N.lastAnchor>450){
   N.lastAnchor=t;const anchored=natAnchorFit(g,fit.H);
   if(anchored){const corrected=N.Q.map(p=>natProject(anchored.H,p));const diff=Math.max(...corrected.map((p,i)=>Math.hypot(p[0]-Q[i][0],p[1]-Q[i][1])));
-   if(natQuad(corrected)&&diff<Math.max(N.w,N.h)*.13){fit=anchored;Q=corrected;}
+   if(natQuad(corrected)&&diff<Math.max(N.w,N.h)*.13){fit=anchored;Q=corrected;N.lastDirect=t;}
   }
  }
- if(!natPose(Q))return false;
+ const smooth=natSmoothCorners(N.lost&&t-N.lastGood>500?null:N.filteredQ,Q,t-N.filterTime);
+ if(!natPose(smooth))return false;
+ N.filteredQ=smooth;N.filterTime=t;
  N.tracks=fit.inliers;N.prev=g;N.H=fit.H;N.lastGood=t;N.good=true;N.lost=false;N.retries=0;T.visible=true;
  if(N.tracks.length<48||t-N.lastRefresh>800){
   const inverse=homography(Q,N.Q);
@@ -375,21 +403,24 @@ function natAccept(fit,g,t){
  if(t-N.lastKey>1500&&N.tracks.length>=16){
   N.keys.push({gray:g,tracks:N.tracks.map(a=>({ref:a.ref.slice(),p:a.p.slice()}))});if(N.keys.length>6)N.keys.splice(1,1);N.lastKey=t;
  }
- hint('');$('status').textContent='Kamera AR · '+N.tracks.length+' kuzatuv nuqtasi';return true;
+ hint('');$('status').textContent='Kamera AR · '+N.tracks.length+' nuqta'+(t-N.lastDirect<1000?' · tayanch tasvir mos':'');return true;
 }
 function natUpdate(t){
  if(!N.ready||!natLayout())return;
  if(phase===1){natDraw();return;}
  const v=$('vid');if(v.readyState<2||v.currentTime===N.frameTime)return;
- const now=performance.now();if(now-N.last<(N.good?65:280))return;
+ const now=performance.now();if(now-N.last<(N.good?50:230))return;
  N.last=now;N.frameTime=v.currentTime;const g=natFrame();let ok=false;
  if(N.prev){
-  const pairs=natMatches(N.prev,g,N.tracks,N.good?12:22,N.good?80:42,N.good);
+  const pairs=natMatches(N.prev,g,N.tracks,N.good?12:24,N.good?65:42,N.good);
   ok=natAccept(natFit(homography,pairs),g,now);
+ }
+ if(!ok&&N.H&&N.keys.length&&now-N.lastDirect>180){
+  const direct=natAnchorFit(g,N.H);if(direct){ok=natAccept(direct,g,now);if(ok)N.lastDirect=now;}
  }
  if(!ok&&!N.good&&N.keys.length){
   const i=N.retries++%N.keys.length,key=N.keys[N.keys.length-1-i];
-  const pairs=natMatches(key.gray,g,key.tracks,26,42,false);
+  const pairs=natMatches(key.gray,g,key.tracks,30,48,false);
   ok=natAccept(natFit(homography,pairs),g,now);
  }
  if(ok)return;
@@ -427,7 +458,7 @@ function ui(){
  m.style.display='block';
  let h='';
  if(!inS){
-  h='<h2>Stol AR · 4.2</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
+  h='<h2>Stol AR · 4.3</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
   h+='<button id="natural" '+(!threeOK?'disabled':'')+'>Stolni belgilash · Kamera AR</button><p><small>ARCore va rangli marker kerak emas. Tajribaviy tabiiy tasvir kuzatuvi.</small></p><button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Muqobil: WebXR AR')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Muqobil: rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
 
  }else{
@@ -487,7 +518,7 @@ if(threeOK){
 ui();
 }
 let booted=false;function launch(){if(booted)return;booted=true;boot()}
-document.getElementById('menu').innerHTML='<h2>Stol AR · 4.2</h2><p>3D tayyorlanmoqda…</p><button id="quick">Kamerasiz mashqni darhol ochish</button>';document.getElementById('quick').onclick=launch;
+document.getElementById('menu').innerHTML='<h2>Stol AR · 4.3</h2><p>3D tayyorlanmoqda…</p><button id="quick">Kamerasiz mashqni darhol ochish</button>';document.getElementById('quick').onclick=launch;
 const urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];let idx=0;function load(){if(booted)return;if(idx===urls.length){launch();return;}const lib=document.createElement('script');lib.src=urls[idx++];let finished=false;const fail=()=>{if(finished)return;finished=true;lib.remove();load()};const timer=setTimeout(fail,5000);lib.onload=()=>{if(finished)return;finished=true;clearTimeout(timer);if(window.THREE)launch();else load()};lib.onerror=()=>{clearTimeout(timer);fail()};document.head.append(lib);}load();
 </script>
 </body></html>
