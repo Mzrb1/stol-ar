@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stol AR — Haqiqiy AR 3.2</title>
+<title>Stol AR — Kamera AR 4.0</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#15130e;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
@@ -35,7 +35,7 @@ button{background:linear-gradient(135deg,#b89450,#81612c);color:#fffdf4;box-shad
 #status{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);font-size:11px;color:#fff9;pointer-events:none;text-shadow:0 1px 3px #000;max-width:95%}#flat{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}
 
 #placePanel{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);max-width:430px;margin:auto;background:#17201fe8;border:1px solid #ccb88766;border-radius:16px;padding:14px;display:none;text-align:center}#placePanel input{width:100%;accent-color:#e0c68c}#placePanel button:disabled{opacity:.45;cursor:not-allowed}#placePanel p{font-size:13px;margin:4px 0 9px}#hint{top:13%;white-space:pre-line}#status{background:#17201fb5;padding:4px 8px;border-radius:8px}button:disabled{opacity:.5}#ov:xr-overlay{background:transparent}
-</style></head><body>
+#natLayer{position:fixed;inset:0;width:100%;height:100%;display:none;touch-action:none;z-index:2}#natPanel{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);left:12px;right:12px;max-width:430px;margin:auto;background:#17201fee;border:1px solid #ccb88766;border-radius:16px;padding:12px;display:none;text-align:center;z-index:3}#natPanel p{font-size:13px;margin:6px 0}#natPanel button{margin:3px 0}#ex{z-index:4}#natRecover{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 100px);width:auto;display:none;z-index:3}#hint{z-index:3}</style></head><body>
 <video id="vid" playsinline muted autoplay></video>
 <canvas id="cv"></canvas><canvas id="flat"></canvas>
 <div id="ov">
@@ -44,7 +44,7 @@ button{background:linear-gradient(135deg,#b89450,#81612c);color:#fffdf4;box-shad
  <div id="status"></div>
  <div id="fire">OT</div>
  <button id="ex" class="g">✕ Chiqish</button>
- <div id="menu"></div><div id="placePanel"><b id="cornerTitle">1/2 · Yaqin chap burchak</b><p id="cornerHelp">Sariq L belgisini stol chetlariga moslang.</p><button id="lock" disabled>Yaqin chap burchakni belgilash</button></div>
+ <canvas id="natLayer"></canvas><div id="natPanel"><b id="natTitle">Stolning 4 burchagini bosing</b><p id="natHelp">Yuqori chap → yuqori o‘ng → pastki o‘ng → pastki chap.</p><div class="row"><button id="natUndo" class="g">Qayta belgilash</button><button id="natLock" disabled>Tasdiqlash</button></div></div><button id="natRecover" class="g">Stolni qayta belgilash</button><div id="menu"></div><div id="placePanel"><b id="cornerTitle">1/2 · Yaqin chap burchak</b><p id="cornerHelp">Sariq L belgisini stol chetlariga moslang.</p><button id="lock" disabled>Yaqin chap burchakni belgilash</button></div>
 </div>
 <script>
 function boot(){
@@ -187,7 +187,7 @@ function coinSkin(v){if(coinMats[v])return coinMats[v];const tex=texture(256,256
 const mkCoin=()=>{const g=new THREE.Group();const spinner=new THREE.Group();g.add(spinner);shadow(g,8,5);const gold=M(0xd5a74c,.82,.29);const disc=cyl(spinner,2.85,2.85,.68,gold,0,0,0,64);disc.rotation.x=Math.PI/2;for(const z of [-.36,.36]){const f=new THREE.Mesh(new THREE.CircleGeometry(2.59,64),coinSkin(1));f.position.z=z;f.rotation.y=z<0?Math.PI:0;spinner.add(f);(g.userData.faces??=[]).push(f);ring(spinner,2.65,.095,gold,0,0,z)}for(let i=0;i<36;i++){const a=i*Math.PI*2/36;const r=box(spinner,.11,.12,.58,gold,Math.cos(a)*2.86,Math.sin(a)*2.86,0);r.rotation.z=a}g.userData.spinner=spinner;return g};
 const mkBul=()=>{const g=new THREE.Group();sphere(g,.6,M(0xd8ad5c,.65,.35));return g};
 function sync(){
- const t=Date.now()/1000;T.userData.floor.material.transparent=mode===1||mode===2||mode===4;T.userData.floor.material.opacity=mode===3?1:.13;T.userData.floor.material.depthWrite=mode===3;T.userData.grid.visible=mode===3;
+ const t=Date.now()/1000;T.userData.floor.material.transparent=mode===1||mode===2||mode===4||mode===5;T.userData.floor.material.opacity=mode===3?1:.13;T.userData.floor.material.depthWrite=mode===3;T.userData.grid.visible=mode===3;
  bl3.forEach(b=>b.visible=S.g==0&&!!S.run);
  for(const p of S.p){const g=tank(p);g.position.set(p.x,0,p.y);g.rotation.y=-p.a;g.visible=!(p.rs>0);g.userData.barrel.visible=S.g===0}
  pool(cp,S.c.length,mkCoin).forEach((g,i)=>{const c=S.c[i];if(c){g.position.set(c.x,0,c.y);const sp=g.userData.spinner;sp.position.y=3.7+Math.sin(t*3+i)*.6;sp.rotation.y=t*1.8;sp.scale.setScalar(c.v===3?1.22:1);g.userData.faces.forEach(f=>f.material=coinSkin(c.v))}});
@@ -291,6 +291,28 @@ for(let i=0;i<n;i++){const c=mask[i];if(!c||seen[i])continue;let head=0,tail=1,s
 function markerUpdate(t){if(!markerReady)return false;const v=$('vid');if(v.readyState<2||!v.videoWidth)return false;const vw=v.videoWidth,vh=v.videoHeight,fit=Math.min(innerWidth/vw,innerHeight/vh),w=Math.round(vw*fit),h=Math.round(vh*fit);if(R._mw!==w||R._mh!==h){R._mw=w;R._mh=h;R.setSize(w,h,false);for(const el of [v,$('cv')]){Object.assign(el.style,{width:w+'px',height:h+'px',left:(innerWidth-w)/2+'px',top:(innerHeight-h)/2+'px',right:'auto',bottom:'auto',objectFit:'fill'});}markerCam.aspect=vw/vh;markerCam.fov=markerFov;markerCam.updateProjectionMatrix();}
 if(t-markerLast<65)return markerTrack;markerLast=t;const bw=320,bh=Math.round(bw*vh/vw);if(markerBuffer.width!==bw||markerBuffer.height!==bh){markerBuffer.width=bw;markerBuffer.height=bh;}const ctx=markerBuffer.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,bw,bh);const found=locateMarker(ctx.getImageData(0,0,bw,bh).data,bw,bh);if(!found)return false;const f=bh/2/Math.tan(markerFov*Math.PI/360),dst=found.map(p=>[(p.x-bw/2)/f,-(p.y-bh/2)/f]);const H=homography([[-.08,-.08],[.08,-.08],[.08,.08],[-.08,.08]],dst);if(!H)return false;const a=new THREE.Vector3(H[0],H[3],-H[6]),b=new THREE.Vector3(H[1],H[4],-H[7]),tr=new THREE.Vector3(H[2],H[5],-1);const scale=2/(a.length()+b.length());tr.multiplyScalar(scale);if(!Number.isFinite(scale)||tr.z>-.08||tr.z< -5||Math.abs(a.clone().normalize().dot(b.clone().normalize()))>.35)return false;a.normalize();b.addScaledVector(a,-a.dot(b)).normalize();const up=new THREE.Vector3().crossVectors(b,a).normalize();const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,up,b));if(!markerPose){T.position.copy(tr);T.quaternion.copy(q);markerPose=true;}else{T.position.lerp(tr,.4);T.quaternion.slerp(q,.4);}T.scale.setScalar(.40/100);return true;}
 async function startMarker(){if(!threeOK||!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){arError='Marker AR uchun WebGL, HTTPS va kamera kerak.';ui();return;}const id=++cameraRequest;mode=4;phase=4;markerReady=false;markerPose=null;markerTrack=false;clearGame();T.visible=false;markerCam=new THREE.PerspectiveCamera(markerFov,1,.01,20);markerBuffer=document.createElement('canvas');ui();hint('Kameraga ruxsat bering…');try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});if(id!==cameraRequest||mode!==4){stream.getTracks().forEach(t=>t.stop());return;}$('vid').srcObject=stream;await $('vid').play();if(id!==cameraRequest||mode!==4)return;markerReady=true;hint('4 rangli markerni kameraga ko‘rsating.');}catch(e){if(id===cameraRequest){exit();arError='Marker kamera xatosi: '+e.name;ui();}}}
+
+/* ARCore-free planar natural feature tracking. Approximate camera intrinsics. */
+function natProject(H,p){const d=H[6]*p[0]+H[7]*p[1]+1;return [(H[0]*p[0]+H[1]*p[1]+H[2])/d,(H[3]*p[0]+H[4]*p[1]+H[5])/d]}
+function natInside(p,Q){let sign=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],v=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(Math.abs(v)<.01)continue;if(sign&&Math.sign(v)!==sign)return false;sign=Math.sign(v)}return !!sign}
+function natQuad(Q){if(Q.length!==4)return false;let sign=0,area=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=Q[(i+2)%4],v=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(v<80||sign&&Math.sign(v)!==sign||Math.hypot(b[0]-a[0],b[1]-a[1])<20)return false;sign=Math.sign(v);area+=a[0]*b[1]-a[1]*b[0]}return area>1600}
+function natFeatures(gray,w,h,Q){let list=[];for(let y=8;y<h-8;y+=3)for(let x=8;x<w-8;x+=3){if(!natInside([x,y],Q))continue;let xx=0,xy=0,yy=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const k=(y+j)*w+x+i,dx=gray[k+1]-gray[k-1],dy=gray[k+w]-gray[k-w];xx+=dx*dx;xy+=dx*dy;yy+=dy*dy}const score=(xx+yy-Math.hypot(xx-yy,2*xy))/2;if(score>500)list.push({p:[x,y],score})}list.sort((a,b)=>b.score-a.score);const out=[];for(const t of list){if(out.every(p=>Math.hypot(p.p[0]-t.p[0],p.p[1]-t.p[1])>9)){out.push(t);if(out.length>=65)break}}return out}
+function natPatch(A,B,w,h,p,guess,r=10){const x=Math.round(p[0]),y=Math.round(p[1]),gx=Math.round(guess[0]),gy=Math.round(guess[1]);if(x<4||y<4||x>=w-4||y>=h-4)return null;const a=[];let sa=0,aa=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const v=A[(y+j)*w+x+i];a.push(v);sa+=v;aa+=v*v}const va=aa-sa*sa/49;if(va<700)return null;let best=-1,bx=0,by=0,second=-1;const scores=[];for(let v=Math.max(4,gy-r);v<=Math.min(h-5,gy+r);v++)for(let u=Math.max(4,gx-r);u<=Math.min(w-5,gx+r);u++){let sb=0,bb=0,ab=0,k=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const z=B[(v+j)*w+u+i];sb+=z;bb+=z*z;ab+=a[k++]*z}const vb=bb-sb*sb/49;if(vb<500)continue;const s=(ab-sa*sb/49)/Math.sqrt(va*vb);scores.push([u,v,s]);if(s>best){best=s;bx=u;by=v}}for(const [u,v,s] of scores)if(Math.hypot(u-bx,v-by)>3&&s>second)second=s;return best>.79&&best-second>.035?[bx,by]:null}
+function natFit(Hfn,pairs){if(pairs.length<8)return null;let best=[],bestH=null;for(let k=0;k<100;k++){const inds=[];while(inds.length<4){const i=Math.floor(Math.random()*pairs.length);if(!inds.includes(i))inds.push(i)}const s=inds.map(i=>pairs[i].ref),d=inds.map(i=>pairs[i].p),H=Hfn(s,d);if(!H||H.some(x=>!Number.isFinite(x)))continue;const inliers=pairs.filter(v=>{const q=natProject(H,v.ref);return Math.hypot(q[0]-v.p[0],q[1]-v.p[1])<3});if(inliers.length>best.length){best=inliers;bestH=H}}if(best.length<8||best.length/pairs.length<.6)return null;const M=Array.from({length:8},()=>Array(9).fill(0));for(const v of best){const [x,y]=v.ref,[u,z]=v.p;for(const row of [[x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-z*x,-z*y,z]])for(let i=0;i<8;i++)for(let j=0;j<9;j++)M[i][j]+=row[i]*row[j]}for(let i=0;i<8;i++){let k=i;for(let j=i+1;j<8;j++)if(Math.abs(M[j][i])>Math.abs(M[k][i]))k=j;[M[i],M[k]]=[M[k],M[i]];const d=M[i][i];if(Math.abs(d)<1e-10)return {H:bestH,inliers:best};for(let j=i;j<9;j++)M[i][j]/=d;for(let k=0;k<8;k++)if(k!==i){const r=M[k][i];for(let j=i;j<9;j++)M[k][j]-=r*M[i][j]}}return {H:M.map(r=>r[8]),inliers:best}}
+let N={};
+const natOrder=['Yuqori chap','Yuqori o‘ng','Pastki o‘ng','Pastki chap'];
+function natReset(){N.points=[];N.tracks=[];N.prev=null;N.good=false;N.lost=false;N.pose=false;N.Q=null;N.last=0;N.H=null;T.visible=false;phase=1;clearGame();$('natLock').disabled=true;hint('Stolni to‘liq ko‘rsating.');ui();}
+function natLayout(){const v=$('vid');if(!v.videoWidth)return false;const vw=v.videoWidth,vh=v.videoHeight,fit=Math.min(innerWidth/vw,innerHeight/vh),w=Math.round(vw*fit),h=Math.round(vh*fit);if(R._mw!==w||R._mh!==h){R._mw=w;R._mh=h;R.setSize(w,h,false);for(const e of [v,$('cv')])Object.assign(e.style,{width:w+'px',height:h+'px',left:(innerWidth-w)/2+'px',top:(innerHeight-h)/2+'px',right:'auto',bottom:'auto',objectFit:'fill'});markerCam.aspect=vw/vh;markerCam.updateProjectionMatrix();}const nw=Math.round(280*Math.min(1,vw/vh)),nh=Math.round(nw*vh/vw);if(N.w!==nw||N.h!==nh){if(N.w&&phase===4){N.lost=true;N.good=false}N.w=nw;N.h=nh;N.buffer.width=nw;N.buffer.height=nh;}return true}
+function natFrame(){const v=$('vid'),c=N.buffer.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,N.w,N.h);const a=c.getImageData(0,0,N.w,N.h).data,g=new Uint8Array(N.w*N.h);for(let i=0;i<g.length;i++)g[i]=(a[4*i]*77+a[4*i+1]*150+a[4*i+2]*29)>>8;return g}
+function natDraw(){const c=$('natLayer'),ctx=c.getContext('2d');if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}ctx.clearRect(0,0,c.width,c.height);if(!N.w)return;const r=$('vid').getBoundingClientRect(),q=N.points.map(p=>[r.left+p[0]*r.width/N.w,r.top+p[1]*r.height/N.h]);ctx.strokeStyle='#ffe266';ctx.fillStyle='#ffe266';ctx.lineWidth=3;ctx.font='bold 15px system-ui';if(q.length){ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));if(q.length===4)ctx.closePath();ctx.stroke();}q.forEach((p,i)=>{ctx.beginPath();ctx.arc(...p,7,0,Math.PI*2);ctx.fill();ctx.fillText(String(i+1),p[0]+11,p[1]-9)});$('natTitle').textContent=q.length<4?(q.length+1)+'/4 · '+natOrder[q.length]:'4/4 · Burchaklar belgilandi';$('natLock').disabled=!natQuad(N.points);}
+$('natLayer').onpointerdown=e=>{if(mode!==5||phase!==1||!N.ready||N.points.length>=4)return;const r=$('vid').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;N.points.push([(e.clientX-r.left)*N.w/r.width,(e.clientY-r.top)*N.h/r.height]);natDraw();};
+$('natUndo').onclick=()=>{N.points=[];natDraw();hint('Telefonni qimirlatmay, to‘rtta burchakni qayta bosing.');};
+$('natRecover').onclick=natReset;
+function natPose(Q,initial=false){const f=N.h/2/Math.tan(markerFov*Math.PI/360),dst=Q.map(p=>[(p[0]-N.w/2)/f,-(p[1]-N.h/2)/f]),src=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],H=homography(src,dst);if(!H)return false;const a=new THREE.Vector3(H[0],H[3],-H[6]),b=new THREE.Vector3(H[1],H[4],-H[7]);const la=a.length(),lb=b.length();if(la<.01||lb<.01||!Number.isFinite(la+lb))return false;if(Math.abs(a.clone().normalize().dot(b.clone().normalize()))>.55)return false;if(initial){N.ratio=Math.max(.3,Math.min(3,lb/la));}const k=1/la,tr=new THREE.Vector3(H[2],H[5],-1).multiplyScalar(k);if(tr.z>-.1||tr.z< -20)return false;a.normalize();b.addScaledVector(a,-a.dot(b)).normalize();const up=new THREE.Vector3().crossVectors(b,a).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,up,b));if(!N.pose||initial){T.position.copy(tr);T.quaternion.copy(q);N.pose=true;}else{T.position.lerp(tr,.5);T.quaternion.slerp(q,.5)}T.scale.set(.01,.01*Math.min(1,N.ratio),.01*N.ratio);return true}
+$('natLock').onclick=()=>{if(mode!==5||!N.ready||!natQuad(N.points))return;const g=natFrame(),features=natFeatures(g,N.w,N.h,N.points);if(features.length<12){hint('Tabiiy detallar kam ('+features.length+'). Naqshli stol yoki stol chetlarini ham kadrga kiriting.');return;}if(!natPose(N.points,true)){hint('Burchaklar aniq emas. To‘rtburchak stolni biroz yuqoridan belgilang.');return;}N.Q=N.points.map(p=>p.slice());N.tracks=features.map(v=>({ref:v.p.slice(),p:v.p.slice()}));N.prev=g;N.good=true;N.lost=false;N.last=performance.now();phase=4;T.visible=true;ui();};
+function natUpdate(t){if(!N.ready||!natLayout())return;if(phase===1){natDraw();return;}if(N.lost)return;if(t-N.last<85)return;N.last=t;const g=natFrame(),pairs=[];for(const a of N.tracks){const p=natPatch(N.prev,g,N.w,N.h,a.p,a.p,10);if(!p)continue;const back=natPatch(g,N.prev,N.w,N.h,p,a.p,4);if(back&&Math.hypot(back[0]-a.p[0],back[1]-a.p[1])<=2)pairs.push({ref:a.ref,p});}const fit=natFit(homography,pairs);let ok=false;if(fit){const Q=N.Q.map(p=>natProject(fit.H,p));if(natQuad(Q)&&Q.every(p=>p.every(Number.isFinite))&&natPose(Q)){N.tracks=fit.inliers;N.prev=g;N.H=fit.H;ok=true;}}N.good=ok;T.visible=ok;if(!ok){N.lost=true;resetInput();hint('Stol kuzatuvi yo‘qoldi. O‘yin pauzada. Qayta belgilashni bosing.');$('natRecover').style.display='block';}else{hint('');$('status').textContent='Kamera AR · '+N.tracks.length+' kuzatuv nuqtasi';}}
+async function startNatural(){if(!threeOK||!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){arError='Kamera AR uchun HTTPS, WebGL va kamera ruxsati kerak.';ui();return;}const id=++cameraRequest;mode=5;phase=1;N={buffer:document.createElement('canvas'),points:[],ready:false};markerCam=new THREE.PerspectiveCamera(markerFov,1,.01,30);natReset();hint('Kameraga ruxsat bering…');try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});if(id!==cameraRequest||mode!==5){stream.getTracks().forEach(t=>t.stop());return;}$('vid').srcObject=stream;await $('vid').play();if(id!==cameraRequest||mode!==5)return;N.ready=true;hint('Telefonni qimirlatmay, stolning 4 burchagini bosing.');}catch(e){if(id===cameraRequest){exit();arError='Kamera xatosi: '+e.name;ui();}}}
+
 function resetMarkerView(){for(const el of [$('vid'),$('cv')]){for(const k of ['width','height','left','top','right','bottom','objectFit'])el.style[k]='';}R._w=R._h=R._mw=R._mh=0;markerReady=false;markerTrack=false;markerPose=null;}
 
 function preview(m=3){mode=m;phase=4;S.run=0;S.p=[];S.c=[];S.b=[];S.msg='';if(threeOK){Object.values(tg).forEach(o=>T.remove(o));tg={};T.visible=true;T.scale.setScalar(1);T.rotation.y=0;T.position.set(0,0,0)}ui();}
@@ -301,25 +323,25 @@ async function startCam(){
 }
 function exit(){
  if(mode==1){const s=R.xr.getSession();if(s)s.end();return}
- cameraRequest++;if(mode===4&&threeOK)resetMarkerView();const v=$('vid');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}
+ cameraRequest++;if((mode===4||mode===5)&&threeOK)resetMarkerView();N={};const v=$('vid');if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}
  mode=0;phase=0;S.run=0;if(threeOK)T.visible=false;resetInput();hint('');ui();
 }
 /* ---------- interfeys ---------- */
 function ui(){
- const m=$('menu'),inS=mode>0;$('status').textContent=mode===1?'AR · WebXR':mode===4?'AR · Rangli marker':(threeOK?'3D · '+(mode===2?'Kamera':'Sinov'):'2.5D · zaxira');
- $('ex').style.display=inS?'block':'none';$('placePanel').style.display=mode===1&&(phase===1||phase===2)?'block':'none';
+ const m=$('menu'),inS=mode>0;$('status').textContent=mode===1?'AR · WebXR':mode===4?'AR · Rangli marker':mode===5?'Kamera AR · tajriba':(threeOK?'3D · '+(mode===2?'Kamera':'Sinov'):'2.5D · zaxira');
+ $('natLayer').style.display=$('natPanel').style.display=mode===5&&phase===1?'block':'none';$('natRecover').style.display=mode===5&&phase===4?'block':'none';$('ex').style.display=inS?'block':'none';$('placePanel').style.display=mode===1&&(phase===1||phase===2)?'block':'none';
  $('jz').style.display=$('fire').style.display='none';
  if(inS&&S.run){m.style.display='none';$('jz').style.display='block';$('fire').style.display=S.g==1?'none':'flex';$('fire').textContent=S.g==2?'UZAT':'OT';hint('');return}
  if(inS&&phase<4){
   m.style.display='none';
-  hint(tableY===null?'Stol o‘rtasiga qarating.':phase===2?'Uzoq o‘ng burchakni aniqlang.':'Yaqin chap burchakni aniqlang.');
+  hint(mode===5?'Stolning 4 burchagini bosing.':tableY===null?'Stol o‘rtasiga qarating.':phase===2?'Uzoq o‘ng burchakni aniqlang.':'Yaqin chap burchakni aniqlang.');
   return;
  }
  m.style.display='block';
  let h='';
  if(!inS){
-  h='<h2>Stol AR · 3.2</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
-  h+='<button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Stolni belgilash · Haqiqiy AR')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Muqobil: rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
+  h='<h2>Stol AR · 4.0</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
+  h+='<button id="natural" '+(!threeOK?'disabled':'')+'>Stolni belgilash · Kamera AR</button><p><small>ARCore va rangli marker kerak emas. Tajribaviy tabiiy tasvir kuzatuvi.</small></p><button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Muqobil: WebXR AR')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Muqobil: rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
 
  }else{
   h+='<h2>O‘yin tanlang</h2><p>'+(['Tank bilan raqiblarni yenging.','Tangalarni yig‘ing: 1 yoki 3 ball.','Bomba sizda bo‘lsa, UZAT tugmasini bosing.'][pick])+'</p>';if(S.msg)h+='<p><b>'+S.msg+'</b></p>';
@@ -330,7 +352,7 @@ function ui(){
  m.innerHTML=h;if($('arCheck'))$('arCheck').textContent=arState;if($('arErr'))$('arErr').textContent=arError;
  m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pick=+b.dataset.g;ui()});
  const q=id=>$(id);
- if(q('marker'))q('marker').onclick=startMarker;if(q('demo'))q('demo').onclick=()=>preview(3);if(q('bar'))q('bar').onclick=startAR;if(q('bcm'))q('bcm').onclick=startCam;
+ if(q('natural'))q('natural').onclick=startNatural;if(q('marker'))q('marker').onclick=startMarker;if(q('demo'))q('demo').onclick=()=>preview(3);if(q('bar'))q('bar').onclick=startAR;if(q('bcm'))q('bcm').onclick=startCam;
  if(q('bnb'))q('bnb').onclick=()=>{nb=(nb+1)%8;ui()};
  if(q('go'))q('go').onclick=start;
  if(q('rm'))q('rm').onclick=resetPlacement;
@@ -360,15 +382,16 @@ function loop(t,frame){
  const dt=Math.min(.05,Math.max(0,(t-last)/1000)||.016);last=t;
  if(mode===1&&frame&&hts){updateAR(frame,t);if(lockRequested){lockRequested=false;placeBoard(frame);}}
  if(mode===4){markerTrack=markerUpdate(t);T.visible=markerTrack;if(!markerTrack){resetInput();hint('4 rangli markerni to‘liq ko‘rsating. O‘yin pauzada.');}else hint('');}
- if(mode>0&&phase===4&&(mode!==1||tracking)&&(mode!==4||markerTrack)){control();if(S.run)step(dt);if(threeOK)sync()}
- if(threeOK&&mode>=2&&mode!==4){
+ if(mode===5)natUpdate(t);
+ if(mode>0&&phase===4&&(mode!==1||tracking)&&(mode!==4||markerTrack)&&(mode!==5||N.good)){control();if(S.run)step(dt);if(threeOK)sync()}
+ if(threeOK&&mode>=2&&mode!==4&&mode!==5){
   const w=innerWidth,h=innerHeight,asp=w/h,tf=Math.tan(cam.fov*Math.PI/360),d0=Math.max(62/(tf*asp),66/tf);
   if(R._w!=w||R._h!=h){R.setSize(w,h,false);R._w=w;R._h=h}
   cam.aspect=asp;cam.updateProjectionMatrix();cam.position.set(0,d0*.77,d0*.64);cam.lookAt(0,0,0);
  }
  const u=S.run?GN[S.g]+' · '+Math.ceil(S.t)+' s'+(S.g===2?' · Bomba: '+Math.max(0,Math.ceil(S.bt))+' s':'')+'\n'+[...S.p].sort((a,b)=>b.sc-a.sc).map(p=>p.name+' '+p.sc).join('  ·  '):'';
  if(u!=lastU){lastU=u;$('hud').textContent=u}
- if(threeOK)R.render(sc,mode===4?markerCam:cam);else drawFlat();
+ if(threeOK)R.render(sc,(mode===4||mode===5)?markerCam:cam);else drawFlat();
 }
 if(threeOK){
  R.setAnimationLoop(loop);
@@ -377,7 +400,7 @@ if(threeOK){
 ui();
 }
 let booted=false;function launch(){if(booted)return;booted=true;boot()}
-document.getElementById('menu').innerHTML='<h2>Stol AR · 3.0</h2><p>3D tayyorlanmoqda…</p><button id="quick">Kamerasiz mashqni darhol ochish</button>';document.getElementById('quick').onclick=launch;
+document.getElementById('menu').innerHTML='<h2>Stol AR · 4.0</h2><p>3D tayyorlanmoqda…</p><button id="quick">Kamerasiz mashqni darhol ochish</button>';document.getElementById('quick').onclick=launch;
 const urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];let idx=0;function load(){if(booted)return;if(idx===urls.length){launch();return;}const lib=document.createElement('script');lib.src=urls[idx++];let finished=false;const fail=()=>{if(finished)return;finished=true;lib.remove();load()};const timer=setTimeout(fail,5000);lib.onload=()=>{if(finished)return;finished=true;clearTimeout(timer);if(window.THREE)launch();else load()};lib.onerror=()=>{clearTimeout(timer);fail()};document.head.append(lib);}load();
 </script>
 </body></html>
