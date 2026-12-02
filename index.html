@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stol AR — Kamera AR 4.0</title>
+<title>Stol AR — Kamera AR 4.1</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#15130e;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
@@ -296,21 +296,72 @@ async function startMarker(){if(!threeOK||!window.isSecureContext||!navigator.me
 function natProject(H,p){const d=H[6]*p[0]+H[7]*p[1]+1;return [(H[0]*p[0]+H[1]*p[1]+H[2])/d,(H[3]*p[0]+H[4]*p[1]+H[5])/d]}
 function natInside(p,Q){let sign=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],v=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(Math.abs(v)<.01)continue;if(sign&&Math.sign(v)!==sign)return false;sign=Math.sign(v)}return !!sign}
 function natQuad(Q){if(Q.length!==4)return false;let sign=0,area=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=Q[(i+2)%4],v=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(v<80||sign&&Math.sign(v)!==sign||Math.hypot(b[0]-a[0],b[1]-a[1])<20)return false;sign=Math.sign(v);area+=a[0]*b[1]-a[1]*b[0]}return area>1600}
-function natFeatures(gray,w,h,Q){let list=[];for(let y=8;y<h-8;y+=3)for(let x=8;x<w-8;x+=3){if(!natInside([x,y],Q))continue;let xx=0,xy=0,yy=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const k=(y+j)*w+x+i,dx=gray[k+1]-gray[k-1],dy=gray[k+w]-gray[k-w];xx+=dx*dx;xy+=dx*dy;yy+=dy*dy}const score=(xx+yy-Math.hypot(xx-yy,2*xy))/2;if(score>500)list.push({p:[x,y],score})}list.sort((a,b)=>b.score-a.score);const out=[];for(const t of list){if(out.every(p=>Math.hypot(p.p[0]-t.p[0],p.p[1]-t.p[1])>9)){out.push(t);if(out.length>=65)break}}return out}
-function natPatch(A,B,w,h,p,guess,r=10){const x=Math.round(p[0]),y=Math.round(p[1]),gx=Math.round(guess[0]),gy=Math.round(guess[1]);if(x<4||y<4||x>=w-4||y>=h-4)return null;const a=[];let sa=0,aa=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const v=A[(y+j)*w+x+i];a.push(v);sa+=v;aa+=v*v}const va=aa-sa*sa/49;if(va<700)return null;let best=-1,bx=0,by=0,second=-1;const scores=[];for(let v=Math.max(4,gy-r);v<=Math.min(h-5,gy+r);v++)for(let u=Math.max(4,gx-r);u<=Math.min(w-5,gx+r);u++){let sb=0,bb=0,ab=0,k=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const z=B[(v+j)*w+u+i];sb+=z;bb+=z*z;ab+=a[k++]*z}const vb=bb-sb*sb/49;if(vb<500)continue;const s=(ab-sa*sb/49)/Math.sqrt(va*vb);scores.push([u,v,s]);if(s>best){best=s;bx=u;by=v}}for(const [u,v,s] of scores)if(Math.hypot(u-bx,v-by)>3&&s>second)second=s;return best>.79&&best-second>.035?[bx,by]:null}
+function natFeatures(gray,w,h,Q){let list=[];for(let y=8;y<h-8;y+=3)for(let x=8;x<w-8;x+=3){if(!natInside([x,y],Q))continue;let xx=0,xy=0,yy=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const k=(y+j)*w+x+i,dx=gray[k+1]-gray[k-1],dy=gray[k+w]-gray[k-w];xx+=dx*dx;xy+=dx*dy;yy+=dy*dy}const score=(xx+yy-Math.hypot(xx-yy,2*xy))/2;if(score>500)list.push({p:[x,y],score})}list.sort((a,b)=>b.score-a.score);const out=[];for(const t of list){if(out.every(p=>Math.hypot(p.p[0]-t.p[0],p.p[1]-t.p[1])>9)){out.push(t);if(out.length>=80)break}}return out}
+function natPatch(A,B,w,h,p,guess,r=10){const x=Math.round(p[0]),y=Math.round(p[1]),gx=Math.round(guess[0]),gy=Math.round(guess[1]);if(x<4||y<4||x>=w-4||y>=h-4)return null;const a=[];let sa=0,aa=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const v=A[(y+j)*w+x+i];a.push(v);sa+=v;aa+=v*v}const va=aa-sa*sa/49;if(va<700)return null;let best=-1,bx=0,by=0,second=-1;const scores=[];for(let v=Math.max(4,gy-r);v<=Math.min(h-5,gy+r);v++)for(let u=Math.max(4,gx-r);u<=Math.min(w-5,gx+r);u++){let sb=0,bb=0,ab=0,k=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const z=B[(v+j)*w+u+i];sb+=z;bb+=z*z;ab+=a[k++]*z}const vb=bb-sb*sb/49;if(vb<500)continue;const s=(ab-sa*sb/49)/Math.sqrt(va*vb);scores.push([u,v,s]);if(s>best){best=s;bx=u;by=v}}for(const [u,v,s] of scores)if(Math.hypot(u-bx,v-by)>3&&s>second)second=s;return best>.76&&best-second>.025?[bx,by]:null}
 function natFit(Hfn,pairs){if(pairs.length<8)return null;let best=[],bestH=null;for(let k=0;k<100;k++){const inds=[];while(inds.length<4){const i=Math.floor(Math.random()*pairs.length);if(!inds.includes(i))inds.push(i)}const s=inds.map(i=>pairs[i].ref),d=inds.map(i=>pairs[i].p),H=Hfn(s,d);if(!H||H.some(x=>!Number.isFinite(x)))continue;const inliers=pairs.filter(v=>{const q=natProject(H,v.ref);return Math.hypot(q[0]-v.p[0],q[1]-v.p[1])<3});if(inliers.length>best.length){best=inliers;bestH=H}}if(best.length<8||best.length/pairs.length<.6)return null;const M=Array.from({length:8},()=>Array(9).fill(0));for(const v of best){const [x,y]=v.ref,[u,z]=v.p;for(const row of [[x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-z*x,-z*y,z]])for(let i=0;i<8;i++)for(let j=0;j<9;j++)M[i][j]+=row[i]*row[j]}for(let i=0;i<8;i++){let k=i;for(let j=i+1;j<8;j++)if(Math.abs(M[j][i])>Math.abs(M[k][i]))k=j;[M[i],M[k]]=[M[k],M[i]];const d=M[i][i];if(Math.abs(d)<1e-10)return {H:bestH,inliers:best};for(let j=i;j<9;j++)M[i][j]/=d;for(let k=0;k<8;k++)if(k!==i){const r=M[k][i];for(let j=i;j<9;j++)M[k][j]-=r*M[i][j]}}return {H:M.map(r=>r[8]),inliers:best}}
 let N={};
 const natOrder=['Yuqori chap','Yuqori o‘ng','Pastki o‘ng','Pastki chap'];
-function natReset(){N.points=[];N.tracks=[];N.prev=null;N.good=false;N.lost=false;N.pose=false;N.Q=null;N.last=0;N.H=null;T.visible=false;phase=1;clearGame();$('natLock').disabled=true;hint('Stolni to‘liq ko‘rsating.');ui();}
-function natLayout(){const v=$('vid');if(!v.videoWidth)return false;const vw=v.videoWidth,vh=v.videoHeight,fit=Math.min(innerWidth/vw,innerHeight/vh),w=Math.round(vw*fit),h=Math.round(vh*fit);if(R._mw!==w||R._mh!==h){R._mw=w;R._mh=h;R.setSize(w,h,false);for(const e of [v,$('cv')])Object.assign(e.style,{width:w+'px',height:h+'px',left:(innerWidth-w)/2+'px',top:(innerHeight-h)/2+'px',right:'auto',bottom:'auto',objectFit:'fill'});markerCam.aspect=vw/vh;markerCam.updateProjectionMatrix();}const nw=Math.round(280*Math.min(1,vw/vh)),nh=Math.round(nw*vh/vw);if(N.w!==nw||N.h!==nh){if(N.w&&phase===4){N.lost=true;N.good=false}N.w=nw;N.h=nh;N.buffer.width=nw;N.buffer.height=nh;}return true}
+function natReset(){N.points=[];N.tracks=[];N.prev=null;N.good=false;N.lost=false;N.pose=false;N.Q=null;N.last=0;N.H=null;N.keys=[];N.lastGood=0;N.lastRefresh=0;N.lastKey=0;N.retry=0;N.retries=0;N.frameTime=-1;T.visible=false;phase=1;clearGame();$('natLock').disabled=true;hint('Stolni to‘liq ko‘rsating.');ui();}
+function natLayout(){const v=$('vid');if(!v.videoWidth)return false;const vw=v.videoWidth,vh=v.videoHeight,fit=Math.min(innerWidth/vw,innerHeight/vh),w=Math.round(vw*fit),h=Math.round(vh*fit);if(R._mw!==w||R._mh!==h){R._mw=w;R._mh=h;R.setSize(w,h,false);for(const e of [v,$('cv')])Object.assign(e.style,{width:w+'px',height:h+'px',left:(innerWidth-w)/2+'px',top:(innerHeight-h)/2+'px',right:'auto',bottom:'auto',objectFit:'fill'});markerCam.aspect=vw/vh;markerCam.updateProjectionMatrix();}const nw=Math.round(280*Math.min(1,vw/vh)),nh=Math.round(nw*vh/vw);if(N.w!==nw||N.h!==nh){if(N.w&&phase===4){natReset();hint('Kamera o‘lchami o‘zgardi. Stolni qayta belgilang.');}N.w=nw;N.h=nh;N.buffer.width=nw;N.buffer.height=nh;}return true}
 function natFrame(){const v=$('vid'),c=N.buffer.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,N.w,N.h);const a=c.getImageData(0,0,N.w,N.h).data,g=new Uint8Array(N.w*N.h);for(let i=0;i<g.length;i++)g[i]=(a[4*i]*77+a[4*i+1]*150+a[4*i+2]*29)>>8;return g}
 function natDraw(){const c=$('natLayer'),ctx=c.getContext('2d');if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}ctx.clearRect(0,0,c.width,c.height);if(!N.w)return;const r=$('vid').getBoundingClientRect(),q=N.points.map(p=>[r.left+p[0]*r.width/N.w,r.top+p[1]*r.height/N.h]);ctx.strokeStyle='#ffe266';ctx.fillStyle='#ffe266';ctx.lineWidth=3;ctx.font='bold 15px system-ui';if(q.length){ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));if(q.length===4)ctx.closePath();ctx.stroke();}q.forEach((p,i)=>{ctx.beginPath();ctx.arc(...p,7,0,Math.PI*2);ctx.fill();ctx.fillText(String(i+1),p[0]+11,p[1]-9)});$('natTitle').textContent=q.length<4?(q.length+1)+'/4 · '+natOrder[q.length]:'4/4 · Burchaklar belgilandi';$('natLock').disabled=!natQuad(N.points);}
 $('natLayer').onpointerdown=e=>{if(mode!==5||phase!==1||!N.ready||N.points.length>=4)return;const r=$('vid').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;N.points.push([(e.clientX-r.left)*N.w/r.width,(e.clientY-r.top)*N.h/r.height]);natDraw();};
 $('natUndo').onclick=()=>{N.points=[];natDraw();hint('Telefonni qimirlatmay, to‘rtta burchakni qayta bosing.');};
 $('natRecover').onclick=natReset;
-function natPose(Q,initial=false){const f=N.h/2/Math.tan(markerFov*Math.PI/360),dst=Q.map(p=>[(p[0]-N.w/2)/f,-(p[1]-N.h/2)/f]),src=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],H=homography(src,dst);if(!H)return false;const a=new THREE.Vector3(H[0],H[3],-H[6]),b=new THREE.Vector3(H[1],H[4],-H[7]);const la=a.length(),lb=b.length();if(la<.01||lb<.01||!Number.isFinite(la+lb))return false;if(Math.abs(a.clone().normalize().dot(b.clone().normalize()))>.55)return false;if(initial){N.ratio=Math.max(.3,Math.min(3,lb/la));}const k=1/la,tr=new THREE.Vector3(H[2],H[5],-1).multiplyScalar(k);if(tr.z>-.1||tr.z< -20)return false;a.normalize();b.addScaledVector(a,-a.dot(b)).normalize();const up=new THREE.Vector3().crossVectors(b,a).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,up,b));if(!N.pose||initial){T.position.copy(tr);T.quaternion.copy(q);N.pose=true;}else{T.position.lerp(tr,.5);T.quaternion.slerp(q,.5)}T.scale.set(.01,.01*Math.min(1,N.ratio),.01*N.ratio);return true}
-$('natLock').onclick=()=>{if(mode!==5||!N.ready||!natQuad(N.points))return;const g=natFrame(),features=natFeatures(g,N.w,N.h,N.points);if(features.length<12){hint('Tabiiy detallar kam ('+features.length+'). Naqshli stol yoki stol chetlarini ham kadrga kiriting.');return;}if(!natPose(N.points,true)){hint('Burchaklar aniq emas. To‘rtburchak stolni biroz yuqoridan belgilang.');return;}N.Q=N.points.map(p=>p.slice());N.tracks=features.map(v=>({ref:v.p.slice(),p:v.p.slice()}));N.prev=g;N.good=true;N.lost=false;N.last=performance.now();phase=4;T.visible=true;ui();};
-function natUpdate(t){if(!N.ready||!natLayout())return;if(phase===1){natDraw();return;}if(N.lost)return;if(t-N.last<85)return;N.last=t;const g=natFrame(),pairs=[];for(const a of N.tracks){const p=natPatch(N.prev,g,N.w,N.h,a.p,a.p,10);if(!p)continue;const back=natPatch(g,N.prev,N.w,N.h,p,a.p,4);if(back&&Math.hypot(back[0]-a.p[0],back[1]-a.p[1])<=2)pairs.push({ref:a.ref,p});}const fit=natFit(homography,pairs);let ok=false;if(fit){const Q=N.Q.map(p=>natProject(fit.H,p));if(natQuad(Q)&&Q.every(p=>p.every(Number.isFinite))&&natPose(Q)){N.tracks=fit.inliers;N.prev=g;N.H=fit.H;ok=true;}}N.good=ok;T.visible=ok;if(!ok){N.lost=true;resetInput();hint('Stol kuzatuvi yo‘qoldi. O‘yin pauzada. Qayta belgilashni bosing.');$('natRecover').style.display='block';}else{hint('');$('status').textContent='Kamera AR · '+N.tracks.length+' kuzatuv nuqtasi';}}
+function natPose(Q,initial=false){const f=N.h/2/Math.tan(markerFov*Math.PI/360),dst=Q.map(p=>[(p[0]-N.w/2)/f,-(p[1]-N.h/2)/f]),src=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],H=homography(src,dst);if(!H)return false;const a=new THREE.Vector3(H[0],H[3],-H[6]),b=new THREE.Vector3(H[1],H[4],-H[7]);const la=a.length(),lb=b.length();if(la<.01||lb<.01||!Number.isFinite(la+lb))return false;if(Math.abs(a.clone().normalize().dot(b.clone().normalize()))>.55)return false;if(initial){N.ratio=Math.max(.3,Math.min(3,lb/la));}const k=1/la,tr=new THREE.Vector3(H[2],H[5],-1).multiplyScalar(k);if(tr.z>-.1||tr.z< -20)return false;a.normalize();b.addScaledVector(a,-a.dot(b)).normalize();const up=new THREE.Vector3().crossVectors(b,a).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,up,b));if(!N.pose||initial||N.lost){T.position.copy(tr);T.quaternion.copy(q);N.pose=true;}else{T.position.lerp(tr,.5);T.quaternion.slerp(q,.5)}T.scale.set(.01,.01*Math.min(1,N.ratio),.01*N.ratio);return true}
+$('natLock').onclick=()=>{if(mode!==5||!N.ready||!natQuad(N.points))return;const g=natFrame(),features=natFeatures(g,N.w,N.h,N.points);if(features.length<12){hint('Tabiiy detallar kam ('+features.length+'). Naqshli stol yoki stol chetlarini ham kadrga kiriting.');return;}if(!natPose(N.points,true)){hint('Burchaklar aniq emas. To‘rtburchak stolni biroz yuqoridan belgilang.');return;}N.Q=N.points.map(p=>p.slice());N.tracks=features.map(v=>({ref:v.p.slice(),p:v.p.slice()}));N.prev=g;N.good=true;N.lost=false;N.last=performance.now();N.lastGood=N.last;N.lastRefresh=N.last;N.lastKey=N.last;N.keys=[{gray:g,tracks:N.tracks.map(v=>({ref:v.ref.slice(),p:v.p.slice()}))}];N.H=[1,0,0,0,1,0,0,0];N.frameTime=$('vid').currentTime;phase=4;T.visible=true;ui();};
+function natMatches(gray,g,tracks,r,limit=80,predict=false){
+ const pairs=[];
+ for(const a of tracks.slice(0,limit)){
+  const guess=predict&&a.vel?[a.p[0]+a.vel[0],a.p[1]+a.vel[1]]:a.p;
+  let p=natPatch(gray,g,N.w,N.h,a.p,guess,r);
+  if(!p&&predict&&a.vel)p=natPatch(gray,g,N.w,N.h,a.p,a.p,r);
+  if(!p)continue;
+  const back=natPatch(g,gray,N.w,N.h,p,a.p,5);
+  if(back&&Math.hypot(back[0]-a.p[0],back[1]-a.p[1])<=2.5)pairs.push({ref:a.ref,p,vel:[p[0]-a.p[0],p[1]-a.p[1]]});
+ }
+ return pairs;
+}
+function natAccept(fit,g,t){
+ if(!fit||!fit.H||fit.H.some(v=>!Number.isFinite(v)))return false;
+ const Q=N.Q.map(p=>natProject(fit.H,p));if(!Q.every(p=>p.every(Number.isFinite))||!natQuad(Q))return false;
+ if(!natPose(Q))return false;
+ N.tracks=fit.inliers;N.prev=g;N.H=fit.H;N.lastGood=t;N.good=true;N.lost=false;N.retries=0;T.visible=true;
+ if(N.tracks.length<45||t-N.lastRefresh>900){
+  const inverse=homography(Q,N.Q);
+  if(inverse){const features=natFeatures(g,N.w,N.h,Q);for(const v of features){
+   if(N.tracks.length>=80)break;
+   if(N.tracks.some(a=>Math.hypot(a.p[0]-v.p[0],a.p[1]-v.p[1])<9))continue;
+   const ref=natProject(inverse,v.p);if(ref.every(Number.isFinite)&&natInside(ref,N.Q))N.tracks.push({ref,p:v.p.slice(),vel:[0,0]});
+  }}
+  N.lastRefresh=t;
+ }
+ if(t-N.lastKey>1500&&N.tracks.length>=16){
+  N.keys.push({gray:g,tracks:N.tracks.map(a=>({ref:a.ref.slice(),p:a.p.slice()}))});if(N.keys.length>6)N.keys.splice(1,1);N.lastKey=t;
+ }
+ hint('');$('status').textContent='Kamera AR · '+N.tracks.length+' kuzatuv nuqtasi';return true;
+}
+function natUpdate(t){
+ if(!N.ready||!natLayout())return;
+ if(phase===1){natDraw();return;}
+ const v=$('vid');if(v.readyState<2||v.currentTime===N.frameTime)return;
+ const now=performance.now();if(now-N.last<(N.good?65:280))return;
+ N.last=now;N.frameTime=v.currentTime;const g=natFrame();let ok=false;
+ if(N.prev){
+  const pairs=natMatches(N.prev,g,N.tracks,N.good?12:22,N.good?80:42,N.good);
+  ok=natAccept(natFit(homography,pairs),g,now);
+ }
+ if(!ok&&!N.good&&N.keys.length){
+  const i=N.retries++%N.keys.length,key=N.keys[N.keys.length-1-i];
+  const pairs=natMatches(key.gray,g,key.tracks,26,42,false);
+  ok=natAccept(natFit(homography,pairs),g,now);
+ }
+ if(ok)return;
+ N.good=false;N.lost=true;resetInput();
+ const elapsed=now-N.lastGood;T.visible=elapsed<700;
+ hint(elapsed<700?'Kuzatuv vaqtincha uzildi · o‘yin pauzada':'Stol qayta qidirilmoqda. Telefonni avvalgi holatga yaqinlashtiring.');
+ $('status').textContent='Kamera AR · qayta qidirilmoqda';$('natRecover').style.display='block';
+}
 async function startNatural(){if(!threeOK||!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){arError='Kamera AR uchun HTTPS, WebGL va kamera ruxsati kerak.';ui();return;}const id=++cameraRequest;mode=5;phase=1;N={buffer:document.createElement('canvas'),points:[],ready:false};markerCam=new THREE.PerspectiveCamera(markerFov,1,.01,30);natReset();hint('Kameraga ruxsat bering…');try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});if(id!==cameraRequest||mode!==5){stream.getTracks().forEach(t=>t.stop());return;}$('vid').srcObject=stream;await $('vid').play();if(id!==cameraRequest||mode!==5)return;N.ready=true;hint('Telefonni qimirlatmay, stolning 4 burchagini bosing.');}catch(e){if(id===cameraRequest){exit();arError='Kamera xatosi: '+e.name;ui();}}}
 
 function resetMarkerView(){for(const el of [$('vid'),$('cv')]){for(const k of ['width','height','left','top','right','bottom','objectFit'])el.style[k]='';}R._w=R._h=R._mw=R._mh=0;markerReady=false;markerTrack=false;markerPose=null;}
@@ -340,7 +391,7 @@ function ui(){
  m.style.display='block';
  let h='';
  if(!inS){
-  h='<h2>Stol AR · 4.0</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
+  h='<h2>Stol AR · 4.1</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
   h+='<button id="natural" '+(!threeOK?'disabled':'')+'>Stolni belgilash · Kamera AR</button><p><small>ARCore va rangli marker kerak emas. Tajribaviy tabiiy tasvir kuzatuvi.</small></p><button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Muqobil: WebXR AR')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Muqobil: rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
 
  }else{
@@ -400,7 +451,7 @@ if(threeOK){
 ui();
 }
 let booted=false;function launch(){if(booted)return;booted=true;boot()}
-document.getElementById('menu').innerHTML='<h2>Stol AR · 4.0</h2><p>3D tayyorlanmoqda…</p><button id="quick">Kamerasiz mashqni darhol ochish</button>';document.getElementById('quick').onclick=launch;
+document.getElementById('menu').innerHTML='<h2>Stol AR · 4.1</h2><p>3D tayyorlanmoqda…</p><button id="quick">Kamerasiz mashqni darhol ochish</button>';document.getElementById('quick').onclick=launch;
 const urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];let idx=0;function load(){if(booted)return;if(idx===urls.length){launch();return;}const lib=document.createElement('script');lib.src=urls[idx++];let finished=false;const fail=()=>{if(finished)return;finished=true;lib.remove();load()};const timer=setTimeout(fail,5000);lib.onload=()=>{if(finished)return;finished=true;clearTimeout(timer);if(window.THREE)launch();else load()};lib.onerror=()=>{clearTimeout(timer);fail()};document.head.append(lib);}load();
 </script>
 </body></html>
