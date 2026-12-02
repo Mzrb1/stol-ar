@@ -299,7 +299,7 @@ function ui(){
  let h='';
  if(!inS){
   h='<h2>Stol AR · 3.0</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
-  h+='<button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Haqiqiy AR rejimini boshlash')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.png" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
+  h+='<button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Haqiqiy AR rejimini boshlash')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
 
  }else{
   h+='<h2>O‘yin tanlang</h2><p>'+(['Tank bilan raqiblarni yenging.','Tangalarni yig‘ing: 1 yoki 3 ball.','Bomba sizda bo‘lsa, UZAT tugmasini bosing.'][pick])+'</p>';if(S.msg)h+='<p><b>'+S.msg+'</b></p>';
