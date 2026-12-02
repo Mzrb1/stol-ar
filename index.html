@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stol AR — Haqiqiy AR 3.0</title>
+<title>Stol AR — Haqiqiy AR 3.2</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#15130e;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
@@ -219,7 +219,7 @@ function control(){
 }
 
 /* ---------- AR: burchaklarni belgilash ---------- */
-let xrSession=null,anchor=null,anchorPending=false,latestHit=null,latestMatrix=null,lastHitTime=0,tracking=false,boardSize=.60,boardYaw=0,arState='Tekshirilmoqda…',arError='',starting=false,placementVersion=0,ghost=null,anchorOffset=null,firstCorner=null,cornerGuide=null,firstGuide=null,boardRect=null;
+let xrSession=null,anchor=null,anchorPending=false,latestHit=null,latestMatrix=null,lastHitTime=0,tracking=false,boardSize=.60,boardYaw=0,arState='Tekshirilmoqda…',arError='',starting=false,placementVersion=0,ghost=null,anchorOffset=null,firstCorner=null,cornerGuide=null,firstGuide=null,boardRect=null,tableY=null;
 function clearAnchor(){placementVersion++;if(anchor){try{anchor.delete()}catch(_){} anchor=null;}anchorPending=false;anchorOffset=null;}
 function clearGame(){S.run=0;S.p=[];S.b=[];S.c=[];S.msg='';if(threeOK){Object.values(tg).forEach(o=>o.visible=false);}resetInput()}
 function setupGhost(){
@@ -229,24 +229,32 @@ function setupGhost(){
  const surf=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffdb50,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide}));surf.rotation.x=-Math.PI/2;ghost.add(surf);ghost.visible=false;sc.add(ghost);
  const makeL=()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xffdb50,depthTest:false});const a=new THREE.Mesh(new THREE.BoxGeometry(.12,.003,.009),m),b=new THREE.Mesh(new THREE.BoxGeometry(.009,.003,.12),m);a.position.x=.06;b.position.z=-.06;g.add(a,b);g.visible=false;sc.add(g);return g;};cornerGuide=makeL();firstGuide=makeL();
 }
-function cornerUI(){const second=phase===2;$('cornerTitle').textContent=second?'2/2 · Uzoq o‘ng burchak':'1/2 · Yaqin chap burchak';$('cornerHelp').textContent=second?'Qarama-qarshi burchakka qarating. Sariq ramka stolga mos tushsin.':'Sariq L belgisini stol chetlariga moslang. Telefonni biroz qiya tuting.';$('lock').textContent=second?'Uzoq o‘ng burchakni belgilash':'Yaqin chap burchakni belgilash';$('lock').disabled=true;}
+function cornerUI(){if(tableY===null){$('cornerTitle').textContent='0 · Stol sirtini aniqlash';$('cornerHelp').textContent='Telefonni stol o‘rtasiga qarating va sekin yurgizing. Sariq halqa chiqqanda bosing.';$('lock').textContent='Stol sirtini tasdiqlash';$('lock').disabled=true;return;}const second=phase===2;$('cornerTitle').textContent=second?'2/2 · Uzoq o‘ng burchak':'1/2 · Yaqin chap burchak';$('cornerHelp').textContent=second?'Qarama-qarshi burchakka qarating. Sariq ramka stolga mos tushsin.':'Sariq L belgisini stol chetlariga moslang. Telefonni biroz qiya tuting.';$('lock').textContent=second?'Uzoq o‘ng burchakni belgilash':'Yaqin chap burchakni belgilash';$('lock').disabled=true;}
 function clearGuides(){if(ghost)ghost.visible=false;if(cornerGuide)cornerGuide.visible=false;if(firstGuide)firstGuide.visible=false;}
 let lockRequested=false;
-function resetPlacement(){clearAnchor();clearGame();phase=1;tracking=false;latestHit=null;latestMatrix=null;firstCorner=null;boardRect=null;lockRequested=false;lastHitTime=0;T.visible=false;ret.visible=false;clearGuides();cornerUI();ui();}
-function getRect(p){if(!firstCorner||Math.abs(p.y-firstCorner.y)>.08)return null;const dx=p.x-firstCorner.x,dz=p.z-firstCorner.z,c=Math.cos(boardYaw),s=Math.sin(boardYaw),w=dx*c-dz*s,d=-(dx*s+dz*c);if(w<.18||d<.18||w>2.5||d>2.5)return null;const center=firstCorner.clone().add(p).multiplyScalar(.5);return {w,d,center};}
+function resetPlacement(){clearAnchor();clearGame();phase=1;tracking=false;latestHit=null;latestMatrix=null;firstCorner=null;boardRect=null;tableY=null;lockRequested=false;lastHitTime=0;T.visible=false;ret.visible=false;clearGuides();cornerUI();ui();}
+function getRect(p){if(!firstCorner||Math.abs(p.y-firstCorner.y)>.08)return null;const dx=p.x-firstCorner.x,dz=p.z-firstCorner.z,c=Math.cos(boardYaw),s=Math.sin(boardYaw),w=Math.abs(dx*c-dz*s),d=Math.abs(dx*s+dz*c);if(w<.18||d<.18||w>2.5||d>2.5)return null;const center=firstCorner.clone().add(p).multiplyScalar(.5);return {w,d,center};}
 function updateAR(frame,t){
  const ref=R.xr.getReferenceSpace();if(!ref)return;
  const viewer=frame.getViewerPose(ref);tracking=!!viewer;
- if(!viewer){T.visible=false;ret.visible=false;clearGuides();latestHit=null;latestMatrix=null;$('lock').disabled=true;resetInput();hint('Kuzatuv yo‘qoldi. Telefonni sekin harakatlantiring.');return;}
+ if(!viewer){T.visible=false;ret.visible=false;clearGuides();latestHit=null;latestMatrix=null;$('lock').disabled=true;resetInput();hint('AR kuzatuvi yo‘qoldi. Telefonni sekin harakatlantiring.');return;}
  if(phase===1||phase===2){
-   const hits=hts?frame.getHitTestResults(hts):[];let pose=null;latestHit=null;
-   for(const hit of hits){const p=hit.getPose(ref);if(p&&p.transform.matrix[5]>.90){pose=p;latestHit=hit;break;}}
-   if(pose){
-    latestMatrix=new THREE.Matrix4().fromArray(pose.transform.matrix);lastHitTime=performance.now();const point=new THREE.Vector3().setFromMatrixPosition(latestMatrix);
-    if(phase===1){const q=viewer.transform.orientation,f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));if(Math.hypot(f.x,f.z)>.08)boardYaw=Math.atan2(-f.x,-f.z);cornerGuide.position.copy(point);cornerGuide.position.y+=.006;cornerGuide.rotation.y=boardYaw;cornerGuide.visible=true;ghost.visible=false;hint('L belgisini yaqin chap burchakka moslang.');}
-    else{boardRect=getRect(point);firstGuide.visible=true;cornerGuide.visible=false;ghost.visible=!!boardRect;if(boardRect){ghost.position.copy(boardRect.center);ghost.position.y+=.005;ghost.rotation.y=boardYaw;ghost.scale.set(boardRect.w,1,boardRect.d);hint('Maydon: '+Math.round(boardRect.w*100)+' × '+Math.round(boardRect.d*100)+' sm');}else hint('Qarama-qarshi uzoq o‘ng burchakni va bir xil stol sirtini tanlang.');}
-    ret.matrix.copy(latestMatrix);ret.matrixWorldNeedsUpdate=true;ret.visible=true;
-   }else{latestMatrix=null;boardRect=null;ret.visible=false;cornerGuide.visible=false;ghost.visible=false;hint('Stol sirtini aniqlash uchun telefonni sekin harakatlantiring.');}
+   const hits=hts?frame.getHitTestResults(hts):[];let pose=null;latestHit=null;let point=null;
+   const q=viewer.transform.orientation,origin=viewer.transform.position,f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));
+   if(tableY===null){
+     for(const hit of hits){const p=hit.getPose(ref);if(p&&Math.abs(p.transform.matrix[5])>.75){pose=p;latestHit=hit;break;}}
+     if(pose){point=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(pose.transform.matrix));}
+   }else if(f.y<-.035){
+     const distance=(tableY-origin.y)/f.y;
+     if(distance>.05&&distance<5)point=new THREE.Vector3(origin.x,origin.y,origin.z).addScaledVector(f,distance);
+   }
+   if(point){
+     latestMatrix=new THREE.Matrix4().makeTranslation(point.x,point.y,point.z);lastHitTime=performance.now();
+     if(tableY===null){cornerGuide.visible=false;ghost.visible=false;hint('Stol sirti topildi. Pastdagi tasdiqlash tugmasini bosing.');}
+     else if(phase===1){if(Math.hypot(f.x,f.z)>.08)boardYaw=Math.atan2(-f.x,-f.z);cornerGuide.position.copy(point);cornerGuide.position.y+=.006;cornerGuide.rotation.y=boardYaw;cornerGuide.visible=true;ghost.visible=false;hint('1/2 · L belgisini yaqin chap burchakka moslang.');}
+     else{boardRect=getRect(point);firstGuide.visible=true;cornerGuide.visible=false;ghost.visible=!!boardRect;if(boardRect){ghost.position.copy(boardRect.center);ghost.position.y+=.005;ghost.rotation.y=boardYaw;ghost.scale.set(boardRect.w,1,boardRect.d);hint('2/2 · Maydon: '+Math.round(boardRect.w*100)+' × '+Math.round(boardRect.d*100)+' sm');}else hint('Qarama-qarshi burchakka qarating. Har ikki tomon kamida 18 sm.');}
+     ret.matrix.copy(latestMatrix);ret.matrixWorldNeedsUpdate=true;ret.visible=true;
+   }else{latestMatrix=null;boardRect=null;ret.visible=false;cornerGuide.visible=false;ghost.visible=false;hint(tableY===null?'Stol sirti hali topilmadi. Yorug‘ joyda stol o‘rtasini sekin skanerlang. (Nuqtalar: '+hits.length+')':'Telefonni stolga pastga qaratib turing.');}
    $('lock').disabled=!latestMatrix||(phase===2&&!boardRect);return;
  }
  ret.visible=false;clearGuides();
@@ -256,10 +264,11 @@ function updateAR(frame,t){
 function placeBoard(frame){
  if(mode!==1||(phase!==1&&phase!==2)||!latestMatrix||performance.now()-lastHitTime>350)return;
  const point=new THREE.Vector3().setFromMatrixPosition(latestMatrix);
+ if(tableY===null){tableY=point.y;latestMatrix=null;cornerUI();hint('Stol sirti tasdiqlandi. Endi yaqin chap burchakka qarating.');return;}
  if(phase===1){firstCorner=point.clone();firstGuide.position.copy(point);firstGuide.position.y+=.006;firstGuide.rotation.y=boardYaw;firstGuide.visible=true;cornerGuide.visible=false;phase=2;boardRect=null;latestMatrix=null;cornerUI();ui();return;}
  const rect=getRect(point);if(!rect)return;const hit=latestHit,version=++placementVersion,session=xrSession;
  T.position.copy(rect.center);T.position.y+=.003;T.rotation.set(0,boardYaw,0);T.scale.set(rect.w/100,Math.min(rect.w,rect.d)/100,rect.d/100);const offset=T.position.clone().sub(point);T.visible=true;phase=4;ret.visible=false;clearGuides();ui();
- if(frame&&typeof frame.createAnchor==='function'&&hit){try{anchorPending=true;const ref=R.xr.getReferenceSpace();const p=latestMatrix;const v=new THREE.Vector3().setFromMatrixPosition(p);const q=new THREE.Quaternion().setFromRotationMatrix(p);const tr=new XRRigidTransform({x:v.x,y:v.y,z:v.z},{x:q.x,y:q.y,z:q.z,w:q.w});frame.createAnchor(tr,ref).then(a=>{if(version!==placementVersion||xrSession!==session){a.delete();return;}anchor=a;anchorOffset=offset;anchorPending=false;$('status').textContent='AR · Anchor mahkamlandi';}).catch(()=>{if(version===placementVersion)anchorPending=false;});}catch(_){anchorPending=false;}}
+ if(frame&&typeof frame.createAnchor==='function'){try{anchorPending=true;const ref=R.xr.getReferenceSpace();const p=latestMatrix;const v=new THREE.Vector3().setFromMatrixPosition(p);const q=new THREE.Quaternion().setFromRotationMatrix(p);const tr=new XRRigidTransform({x:v.x,y:v.y,z:v.z},{x:q.x,y:q.y,z:q.z,w:q.w});frame.createAnchor(tr,ref).then(a=>{if(version!==placementVersion||xrSession!==session){a.delete();return;}anchor=a;anchorOffset=offset;anchorPending=false;$('status').textContent='AR · Anchor mahkamlandi';}).catch(()=>{if(version===placementVersion)anchorPending=false;});}catch(_){anchorPending=false;}}
 }
 $('lock').onclick=()=>{if(mode===1&&(phase===1||phase===2)){lockRequested=true;}};
 function onSel(){/* Explicit corner buttons confirm placement. */}
@@ -268,7 +277,7 @@ async function startAR(){
  starting=true;arError='';ui();let session=null;
  try{
   session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local','hit-test','dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:$('ov')}});xrSession=session;
-  session.addEventListener('end',()=>{if(xrSession!==session)return;clearAnchor();if(hts){try{hts.cancel()}catch(_){}}hts=null;xrSession=null;mode=0;phase=0;clearGame();T.visible=false;ret.visible=false;clearGuides();firstCorner=null;boardRect=null;tracking=false;lockRequested=false;latestMatrix=null;starting=false;ui();});
+  session.addEventListener('end',()=>{if(xrSession!==session)return;clearAnchor();if(hts){try{hts.cancel()}catch(_){}}hts=null;xrSession=null;mode=0;phase=0;clearGame();T.visible=false;ret.visible=false;clearGuides();firstCorner=null;boardRect=null;tableY=null;tracking=false;lockRequested=false;latestMatrix=null;starting=false;ui();});
   R.xr.setReferenceSpaceType('local');await R.xr.setSession(session);if(xrSession!==session)return;setupGhost();mode=1;resetPlacement();last=0;
   session.addEventListener('select',onSel);const vs=await session.requestReferenceSpace('viewer');hts=await session.requestHitTestSource({space:vs});starting=false;ui();
  }catch(e){if(session)try{await session.end()}catch(_){};starting=false;mode=0;phase=0;arError='AR ishga tushmadi: '+(e.name||'Xato')+'. Kamera ruxsati, Chrome va Google Play Services for AR holatini tekshiring.';ui();}
@@ -303,13 +312,13 @@ function ui(){
  if(inS&&S.run){m.style.display='none';$('jz').style.display='block';$('fire').style.display=S.g==1?'none':'flex';$('fire').textContent=S.g==2?'UZAT':'OT';hint('');return}
  if(inS&&phase<4){
   m.style.display='none';
-  hint(phase===2?'Uzoq o‘ng burchakni aniqlang.':'Yaqin chap burchakni aniqlang.');
+  hint(tableY===null?'Stol o‘rtasiga qarating.':phase===2?'Uzoq o‘ng burchakni aniqlang.':'Yaqin chap burchakni aniqlang.');
   return;
  }
  m.style.display='block';
  let h='';
  if(!inS){
-  h='<h2>Stol AR · 3.1</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
+  h='<h2>Stol AR · 3.2</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
   h+='<button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Stolni belgilash · Haqiqiy AR')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Muqobil: rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
 
  }else{
@@ -363,7 +372,7 @@ function loop(t,frame){
 }
 if(threeOK){
  R.setAnimationLoop(loop);
- if(!window.isSecureContext){arState='HTTPS manzili talab qilinadi.';}else if(!navigator.xr){arState='WebXR topilmadi. Android Chrome orqali oching.';}else{navigator.xr.isSessionSupported('immersive-ar').then(v=>{arOK=!!v;arState=v?'AR qurilmasi aniqlandi. Boshlash mumkin.':'Bu brauzer yoki qurilmada immersive-ar mavjud emas.';ui()}).catch(e=>{arState='AR tekshiruvi muvaffaqiyatsiz: '+e.name;ui()});}
+ if(!window.isSecureContext){arState='HTTPS manzili talab qilinadi.';}else if(!navigator.xr){arState='WebXR topilmadi. Android Chrome orqali oching.';}else{navigator.xr.isSessionSupported('immersive-ar').then(v=>{arOK=!!v;arState=v?'AR qurilmasi aniqlandi. Boshlash mumkin.':'Haqiqiy markersiz AR bu brauzerda mavjud emas. Chrome va Google Play Services for AR ni tekshiring.';ui()}).catch(e=>{arState='AR tekshiruvi muvaffaqiyatsiz: '+e.name;ui()});}
 }else{ arState='3D kutubxona yoki WebGL yuklanmadi. Haqiqiy AR mavjud emas.';$('flat').style.display='block';$('cv').style.display='none';requestAnimationFrame(function tick(t){loop(t);requestAnimationFrame(tick)}) }
 ui();
 }
