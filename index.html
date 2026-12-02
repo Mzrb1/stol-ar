@@ -44,7 +44,7 @@ button{background:linear-gradient(135deg,#b89450,#81612c);color:#fffdf4;box-shad
  <div id="status"></div>
  <div id="fire">OT</div>
  <button id="ex" class="g">✕ Chiqish</button>
- <div id="menu"></div><div id="placePanel"><b>Maydon: <span id="sizeLabel">60</span> × <span id="sizeLabel2">60</span> sm</b><input id="boardSize" type="range" min="30" max="100" step="5" value="60" aria-label="Maydon o‘lchami"><p>Stol markaziga qarating. Yashil ramka paydo bo‘lganda mahkamlang.</p><button id="lock" disabled>Stolga mahkamlash</button></div>
+ <div id="menu"></div><div id="placePanel"><b id="cornerTitle">1/2 · Yaqin chap burchak</b><p id="cornerHelp">Sariq L belgisini stol chetlariga moslang.</p><button id="lock" disabled>Yaqin chap burchakni belgilash</button></div>
 </div>
 <script>
 function boot(){
@@ -219,46 +219,57 @@ function control(){
 }
 
 /* ---------- AR: burchaklarni belgilash ---------- */
-let xrSession=null,anchor=null,anchorPending=false,latestHit=null,latestMatrix=null,lastHitTime=0,tracking=false,boardSize=.60,boardYaw=0,arState='Tekshirilmoqda…',arError='',starting=false,placementVersion=0,ghost=null,anchorOffset=null;
+let xrSession=null,anchor=null,anchorPending=false,latestHit=null,latestMatrix=null,lastHitTime=0,tracking=false,boardSize=.60,boardYaw=0,arState='Tekshirilmoqda…',arError='',starting=false,placementVersion=0,ghost=null,anchorOffset=null,firstCorner=null,cornerGuide=null,firstGuide=null,boardRect=null;
 function clearAnchor(){placementVersion++;if(anchor){try{anchor.delete()}catch(_){} anchor=null;}anchorPending=false;anchorOffset=null;}
 function clearGame(){S.run=0;S.p=[];S.b=[];S.c=[];S.msg='';if(threeOK){Object.values(tg).forEach(o=>o.visible=false);}resetInput()}
-function updateSize(){boardSize=Number($('boardSize').value)/100;$('sizeLabel').textContent=$('sizeLabel2').textContent=Math.round(boardSize*100);if(ghost)ghost.scale.setScalar(boardSize);}
-$('boardSize').oninput=updateSize;
-function setupGhost(){if(ghost)return;ghost=new THREE.Group();const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.5,0,-.5),new THREE.Vector3(.5,0,-.5),new THREE.Vector3(.5,0,.5),new THREE.Vector3(-.5,0,.5),new THREE.Vector3(-.5,0,-.5)]);ghost.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x7ff2a7,depthTest:false})));const surf=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x7ff2a7,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide}));surf.rotation.x=-Math.PI/2;ghost.add(surf);ghost.visible=false;sc.add(ghost);updateSize();}
-function resetPlacement(){clearAnchor();clearGame();phase=1;tracking=false;latestHit=null;latestMatrix=null;lastHitTime=0;T.visible=false;ret.visible=false;ghost.visible=false;ui();}
+function setupGhost(){
+ if(ghost)return;
+ ghost=new THREE.Group();const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.5,0,-.5),new THREE.Vector3(.5,0,-.5),new THREE.Vector3(.5,0,.5),new THREE.Vector3(-.5,0,.5),new THREE.Vector3(-.5,0,-.5)]);
+ ghost.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffdb50,depthTest:false})));
+ const surf=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffdb50,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide}));surf.rotation.x=-Math.PI/2;ghost.add(surf);ghost.visible=false;sc.add(ghost);
+ const makeL=()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xffdb50,depthTest:false});const a=new THREE.Mesh(new THREE.BoxGeometry(.12,.003,.009),m),b=new THREE.Mesh(new THREE.BoxGeometry(.009,.003,.12),m);a.position.x=.06;b.position.z=-.06;g.add(a,b);g.visible=false;sc.add(g);return g;};cornerGuide=makeL();firstGuide=makeL();
+}
+function cornerUI(){const second=phase===2;$('cornerTitle').textContent=second?'2/2 · Uzoq o‘ng burchak':'1/2 · Yaqin chap burchak';$('cornerHelp').textContent=second?'Qarama-qarshi burchakka qarating. Sariq ramka stolga mos tushsin.':'Sariq L belgisini stol chetlariga moslang. Telefonni biroz qiya tuting.';$('lock').textContent=second?'Uzoq o‘ng burchakni belgilash':'Yaqin chap burchakni belgilash';$('lock').disabled=true;}
+function clearGuides(){if(ghost)ghost.visible=false;if(cornerGuide)cornerGuide.visible=false;if(firstGuide)firstGuide.visible=false;}
+let lockRequested=false;
+function resetPlacement(){clearAnchor();clearGame();phase=1;tracking=false;latestHit=null;latestMatrix=null;firstCorner=null;boardRect=null;lockRequested=false;lastHitTime=0;T.visible=false;ret.visible=false;clearGuides();cornerUI();ui();}
+function getRect(p){if(!firstCorner||Math.abs(p.y-firstCorner.y)>.08)return null;const dx=p.x-firstCorner.x,dz=p.z-firstCorner.z,c=Math.cos(boardYaw),s=Math.sin(boardYaw),w=dx*c-dz*s,d=-(dx*s+dz*c);if(w<.18||d<.18||w>2.5||d>2.5)return null;const center=firstCorner.clone().add(p).multiplyScalar(.5);return {w,d,center};}
 function updateAR(frame,t){
  const ref=R.xr.getReferenceSpace();if(!ref)return;
  const viewer=frame.getViewerPose(ref);tracking=!!viewer;
- if(!viewer){T.visible=false;ret.visible=false;ghost.visible=false;latestHit=null;latestMatrix=null;$('lock').disabled=true;resetInput();hint('Kuzatuv yo‘qoldi. Telefonni sekin harakatlantiring.');return;}
- if(phase===1){
-  const hits=hts?frame.getHitTestResults(hts):[];let pose=null;latestHit=null;
-  for(const hit of hits){const p=hit.getPose(ref);if(p&&p.transform.matrix[5]>.90){pose=p;latestHit=hit;break;}}
-  if(pose){latestMatrix=new THREE.Matrix4().fromArray(pose.transform.matrix);lastHitTime=performance.now();const point=new THREE.Vector3().setFromMatrixPosition(latestMatrix);const q=viewer.transform.orientation;const f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));if(Math.hypot(f.x,f.z)>.08)boardYaw=Math.atan2(-f.x,-f.z);ghost.position.copy(point);ghost.position.y+=.004;ghost.rotation.y=boardYaw;ghost.visible=true;ret.matrix.copy(latestMatrix);ret.matrixWorldNeedsUpdate=true;ret.visible=true;hint('Stol sirti aniqlandi');}
-  else{latestMatrix=null;ret.visible=false;ghost.visible=false;hint('Stolni aniqlash uchun telefonni sekin chapga va o‘ngga yurgizing.');}
-  $('lock').disabled=!latestMatrix;return;
+ if(!viewer){T.visible=false;ret.visible=false;clearGuides();latestHit=null;latestMatrix=null;$('lock').disabled=true;resetInput();hint('Kuzatuv yo‘qoldi. Telefonni sekin harakatlantiring.');return;}
+ if(phase===1||phase===2){
+   const hits=hts?frame.getHitTestResults(hts):[];let pose=null;latestHit=null;
+   for(const hit of hits){const p=hit.getPose(ref);if(p&&p.transform.matrix[5]>.90){pose=p;latestHit=hit;break;}}
+   if(pose){
+    latestMatrix=new THREE.Matrix4().fromArray(pose.transform.matrix);lastHitTime=performance.now();const point=new THREE.Vector3().setFromMatrixPosition(latestMatrix);
+    if(phase===1){const q=viewer.transform.orientation,f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));if(Math.hypot(f.x,f.z)>.08)boardYaw=Math.atan2(-f.x,-f.z);cornerGuide.position.copy(point);cornerGuide.position.y+=.006;cornerGuide.rotation.y=boardYaw;cornerGuide.visible=true;ghost.visible=false;hint('L belgisini yaqin chap burchakka moslang.');}
+    else{boardRect=getRect(point);firstGuide.visible=true;cornerGuide.visible=false;ghost.visible=!!boardRect;if(boardRect){ghost.position.copy(boardRect.center);ghost.position.y+=.005;ghost.rotation.y=boardYaw;ghost.scale.set(boardRect.w,1,boardRect.d);hint('Maydon: '+Math.round(boardRect.w*100)+' × '+Math.round(boardRect.d*100)+' sm');}else hint('Qarama-qarshi uzoq o‘ng burchakni va bir xil stol sirtini tanlang.');}
+    ret.matrix.copy(latestMatrix);ret.matrixWorldNeedsUpdate=true;ret.visible=true;
+   }else{latestMatrix=null;boardRect=null;ret.visible=false;cornerGuide.visible=false;ghost.visible=false;hint('Stol sirtini aniqlash uchun telefonni sekin harakatlantiring.');}
+   $('lock').disabled=!latestMatrix||(phase===2&&!boardRect);return;
  }
- ret.visible=false;ghost.visible=false;
+ ret.visible=false;clearGuides();
  if(anchor){const pose=frame.getPose(anchor.anchorSpace,ref);if(!pose){tracking=false;T.visible=false;resetInput();hint('Mahkamlangan nuqta qidirilmoqda…');return;}const m=new THREE.Matrix4().fromArray(pose.transform.matrix);T.position.setFromMatrixPosition(m);if(anchorOffset)T.position.add(anchorOffset);}
  T.visible=true;hint('');
 }
 function placeBoard(frame){
- if(mode!==1||phase!==1||!latestMatrix||performance.now()-lastHitTime>350)return;
- const point=new THREE.Vector3().setFromMatrixPosition(latestMatrix);const hit=latestHit;const version=++placementVersion;const session=xrSession;
- T.position.copy(point);T.position.y+=.003;T.rotation.set(0,boardYaw,0);T.scale.setScalar(boardSize/100);T.visible=true;phase=4;ret.visible=false;ghost.visible=false;ui();
- // Anchor creation must happen during an active XR frame. Without optional anchors,
- // the fixed local-reference-space pose still uses genuine six-degree tracking.
- if(frame&&typeof frame.createAnchor==='function'&&hit){try{anchorPending=true;const ref=R.xr.getReferenceSpace();const p=latestMatrix;const v=new THREE.Vector3().setFromMatrixPosition(p);const q=new THREE.Quaternion().setFromRotationMatrix(p);const tr=new XRRigidTransform({x:v.x,y:v.y,z:v.z},{x:q.x,y:q.y,z:q.z,w:q.w});frame.createAnchor(tr,ref).then(a=>{if(version!==placementVersion||xrSession!==session){a.delete();return;}anchor=a;anchorOffset=new THREE.Vector3(0,.003,0);anchorPending=false;$('status').textContent='AR · Anchor mahkamlandi';}).catch(()=>{if(version===placementVersion)anchorPending=false;});}catch(_){anchorPending=false;}}
+ if(mode!==1||(phase!==1&&phase!==2)||!latestMatrix||performance.now()-lastHitTime>350)return;
+ const point=new THREE.Vector3().setFromMatrixPosition(latestMatrix);
+ if(phase===1){firstCorner=point.clone();firstGuide.position.copy(point);firstGuide.position.y+=.006;firstGuide.rotation.y=boardYaw;firstGuide.visible=true;cornerGuide.visible=false;phase=2;boardRect=null;latestMatrix=null;cornerUI();ui();return;}
+ const rect=getRect(point);if(!rect)return;const hit=latestHit,version=++placementVersion,session=xrSession;
+ T.position.copy(rect.center);T.position.y+=.003;T.rotation.set(0,boardYaw,0);T.scale.set(rect.w/100,Math.min(rect.w,rect.d)/100,rect.d/100);const offset=T.position.clone().sub(point);T.visible=true;phase=4;ret.visible=false;clearGuides();ui();
+ if(frame&&typeof frame.createAnchor==='function'&&hit){try{anchorPending=true;const ref=R.xr.getReferenceSpace();const p=latestMatrix;const v=new THREE.Vector3().setFromMatrixPosition(p);const q=new THREE.Quaternion().setFromRotationMatrix(p);const tr=new XRRigidTransform({x:v.x,y:v.y,z:v.z},{x:q.x,y:q.y,z:q.z,w:q.w});frame.createAnchor(tr,ref).then(a=>{if(version!==placementVersion||xrSession!==session){a.delete();return;}anchor=a;anchorOffset=offset;anchorPending=false;$('status').textContent='AR · Anchor mahkamlandi';}).catch(()=>{if(version===placementVersion)anchorPending=false;});}catch(_){anchorPending=false;}}
 }
-let lockRequested=false;
-$('lock').onclick=()=>{if(mode===1&&phase===1){lockRequested=true;}};
-function onSel(){if(mode===1&&phase===1)lockRequested=true;}
+$('lock').onclick=()=>{if(mode===1&&(phase===1||phase===2)){lockRequested=true;}};
+function onSel(){/* Explicit corner buttons confirm placement. */}
 async function startAR(){
  if(starting||xrSession)return;if(!threeOK||!window.isSecureContext||!navigator.xr||!arOK){arError=arState;ui();return;}
  starting=true;arError='';ui();let session=null;
  try{
   session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local','hit-test','dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:$('ov')}});xrSession=session;
-  session.addEventListener('end',()=>{if(xrSession!==session)return;clearAnchor();if(hts){try{hts.cancel()}catch(_){}}hts=null;xrSession=null;mode=0;phase=0;clearGame();T.visible=false;ret.visible=false;if(ghost)ghost.visible=false;tracking=false;lockRequested=false;latestMatrix=null;starting=false;ui();});
-  R.xr.setReferenceSpaceType('local');await R.xr.setSession(session);if(xrSession!==session)return;setupGhost();mode=1;phase=1;clearGame();T.visible=false;last=0;tracking=false;latestMatrix=null;lockRequested=false;
+  session.addEventListener('end',()=>{if(xrSession!==session)return;clearAnchor();if(hts){try{hts.cancel()}catch(_){}}hts=null;xrSession=null;mode=0;phase=0;clearGame();T.visible=false;ret.visible=false;clearGuides();firstCorner=null;boardRect=null;tracking=false;lockRequested=false;latestMatrix=null;starting=false;ui();});
+  R.xr.setReferenceSpaceType('local');await R.xr.setSession(session);if(xrSession!==session)return;setupGhost();mode=1;resetPlacement();last=0;
   session.addEventListener('select',onSel);const vs=await session.requestReferenceSpace('viewer');hts=await session.requestHitTestSource({space:vs});starting=false;ui();
  }catch(e){if(session)try{await session.end()}catch(_){};starting=false;mode=0;phase=0;arError='AR ishga tushmadi: '+(e.name||'Xato')+'. Kamera ruxsati, Chrome va Google Play Services for AR holatini tekshiring.';ui();}
 }
@@ -287,19 +298,19 @@ function exit(){
 /* ---------- interfeys ---------- */
 function ui(){
  const m=$('menu'),inS=mode>0;$('status').textContent=mode===1?'AR · WebXR':mode===4?'AR · Rangli marker':(threeOK?'3D · '+(mode===2?'Kamera':'Sinov'):'2.5D · zaxira');
- $('ex').style.display=inS?'block':'none';$('placePanel').style.display=mode===1&&phase===1?'block':'none';
+ $('ex').style.display=inS?'block':'none';$('placePanel').style.display=mode===1&&(phase===1||phase===2)?'block':'none';
  $('jz').style.display=$('fire').style.display='none';
  if(inS&&S.run){m.style.display='none';$('jz').style.display='block';$('fire').style.display=S.g==1?'none':'flex';$('fire').textContent=S.g==2?'UZAT':'OT';hint('');return}
  if(inS&&phase<4){
   m.style.display='none';
-  hint('Stol markazini aniqlang.');
+  hint(phase===2?'Uzoq o‘ng burchakni aniqlang.':'Yaqin chap burchakni aniqlang.');
   return;
  }
  m.style.display='block';
  let h='';
  if(!inS){
-  h='<h2>Stol AR · 3.0</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
-  h+='<button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Haqiqiy AR rejimini boshlash')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
+  h='<h2>Stol AR · 3.1</h2><p>Haqiqiy stol ustida 3D o‘yin. Telefon harakatlanganda maydon joyida qoladi.</p>';
+  h+='<button id="bar" '+(!arOK||starting?'disabled':'')+'>'+(starting?'AR ochilmoqda…':'Stolni belgilash · Haqiqiy AR')+'</button><p id="arCheck"></p><p id="arErr"></p><button id="marker" class="g" '+(!threeOK?'disabled':'')+'>Muqobil: rangli marker bilan AR</button><p><small>ARCore talab qilmaydi. <a href="marker.svg" target="_blank" style="color:#e7d5a2">Marker rasmi</a>ni 20 × 20 sm qilib chop eting.</small></p><button id="demo" class="g">Kamerasiz mashq (AR emas)</button><p><small>Android Chrome · HTTPS · Google Play Services for AR. Chat ichida emas, Chrome orqali oching.</small></p>';
 
  }else{
   h+='<h2>O‘yin tanlang</h2><p>'+(['Tank bilan raqiblarni yenging.','Tangalarni yig‘ing: 1 yoki 3 ball.','Bomba sizda bo‘lsa, UZAT tugmasini bosing.'][pick])+'</p>';if(S.msg)h+='<p><b>'+S.msg+'</b></p>';
